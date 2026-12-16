@@ -1,5 +1,8 @@
 package com.local.autoledger.ui
 
+import com.local.autoledger.data.AssetFlow
+import com.local.autoledger.data.AssetRepository
+
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -37,6 +40,8 @@ import java.time.LocalDateTime
  * 自动抓取失败的账目也会跳到这里让用户补分类。
  */
 class EditTransactionActivity : AppCompatActivity() {
+    private var assetFlow = AssetFlow.AUTO
+    private var restoreAssetFlow = false
 
     private lateinit var binding: ActivityEditTxnBinding
 
@@ -66,6 +71,25 @@ class EditTransactionActivity : AppCompatActivity() {
         binding.btnConfirm.setOnClickListener { save() }
         binding.rowCategory.setOnClickListener { openPicker() }
         binding.rowAccount.setOnClickListener { pickAccount() }
+        restoreAssetFlow = savedInstanceState?.containsKey("asset_flow") == true
+        assetFlow = AssetFlow.of(savedInstanceState?.getString("asset_flow"))
+        binding.btnAssetFlow.isVisible = false
+        lifecycleScope.launch {
+            val enabled = withContext(Dispatchers.IO) { AssetRepository.isEnabled() }
+            binding.btnAssetFlow.isVisible = enabled
+        }
+        updateAssetFlow()
+        binding.btnAssetFlow.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("资产结算口径")
+                .setSingleChoiceItems(AssetFlow.entries.map { it.label }.toTypedArray(), assetFlow.ordinal) { dialog, index ->
+                    assetFlow = AssetFlow.entries[index]
+                    updateAssetFlow()
+                    dialog.dismiss()
+                }
+                .setNegativeButton("取消", null)
+                .show()
+        }
         binding.rowTime.setOnClickListener { pickTime() }
         binding.btnNow.setOnClickListener {
             occurredAt = System.currentTimeMillis()
@@ -129,8 +153,10 @@ class EditTransactionActivity : AppCompatActivity() {
 
     private fun renderDirectionChrome() {
         val expense = direction == Direction.EXPENSE
+        // 方向色改成语义色：支出用红、收入用绿。洋红/深青留给品牌按钮，
+        // 免得「支出」两个字和界面主色撞成同一个色。
         val color = ThemeUtil.color(
-            this, if (expense) R.color.brand_primary else R.color.income_green
+            this, if (expense) R.color.expense_red else R.color.income_green
         )
         binding.tvCurrency.setTextColor(color)
         binding.tvDirectionTag.text = getString(if (expense) R.string.expense else R.string.income)
@@ -229,7 +255,18 @@ class EditTransactionActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("asset_flow", assetFlow.name)
+    }
+
+    private fun updateAssetFlow() {
+        binding.btnAssetFlow.text = "资产结算 · ${assetFlow.label}"
+    }
+
     private fun bindExisting(t: Txn) {
+        if (!restoreAssetFlow) assetFlow = t.assetFlow
+        updateAssetFlow()
         editing = t
         direction = t.direction
         categoryKey = Categories.byKey(t.categoryKey, t.direction).key
@@ -345,7 +382,8 @@ class EditTransactionActivity : AppCompatActivity() {
                 channel = Channel.MANUAL,
                 occurredAt = occurredAt,
                 autoCategory = true,
-                note = note
+                note = note,
+                assetFlow = assetFlow
             )
         } else {
             base.copy(
@@ -356,7 +394,8 @@ class EditTransactionActivity : AppCompatActivity() {
                 payMethod = account,
                 occurredAt = occurredAt,
                 note = note,
-                autoCategory = true
+                autoCategory = true,
+                assetFlow = assetFlow
             )
         }
 

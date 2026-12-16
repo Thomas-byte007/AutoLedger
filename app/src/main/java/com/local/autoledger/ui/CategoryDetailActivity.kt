@@ -104,7 +104,7 @@ class CategoryDetailActivity : AppCompatActivity() {
         binding.tvTitle.text = title.ifBlank { getString(R.string.tab_report) }
         binding.tvMonth.text = (year?.let { "${it} 年 · " } ?: "${TimeFmt.monthLabel(ym)} · ") +
             "${list.size} 笔"
-        binding.tvTotal.text = Money.yuan(total)
+        binding.tvTotal.text = ThemeUtil.heroAmount(this, Money.yuan(total))
 
         adapter.submit(list)
         binding.emptyView.isVisible = list.isEmpty()

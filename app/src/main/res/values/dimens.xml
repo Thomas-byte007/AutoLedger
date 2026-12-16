@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== 页面 / 卡片 =====
-         圆角整体收一档：20/24dp 的「大圆角 + 纯白卡片浮在淡底上」是 AI 生成式界面的
-         典型配方，16/18dp 更接近原生 Material 与真实产品的手感。 -->
-    <dimen name="page_padding">16dp</dimen>
-    <dimen name="card_padding">16dp</dimen>
-    <dimen name="card_radius">16dp</dimen>
-    <dimen name="card_radius_lg">18dp</dimen>
+    <!-- ===== 间距与尺寸 =====
+         冷白设计靠「留白」出气质，所以外边距从 16 提到 20；
+         圆角统一到 20（卡片）/ 14（内部块）/ 999（胶囊）三档，
+         不再出现 8/10/12/16/18 五种圆角混用的情况。 -->
+    <dimen name="page_padding">20dp</dimen>
+    <dimen name="card_padding">18dp</dimen>
+    <dimen name="card_radius">20dp</dimen>
+    <dimen name="card_radius_lg">24dp</dimen>
 
-    <!-- ===== 节奏间距(8 的整数倍,Material) ===== -->
+    <dimen name="radius_sm">10dp</dimen>
+    <dimen name="radius_md">14dp</dimen>
+    <dimen name="radius_lg">20dp</dimen>
+
+    <!-- ===== 节奏间距（4 的倍数） ===== -->
     <dimen name="gap_xxs">2dp</dimen>
     <dimen name="gap_xs">4dp</dimen>
     <dimen name="gap_s">8dp</dimen>
@@ -16,6 +21,7 @@
     <dimen name="gap_l">16dp</dimen>
     <dimen name="gap_xl">20dp</dimen>
     <dimen name="gap_xxl">24dp</dimen>
+    <dimen name="gap_xxxl">32dp</dimen>
 
     <!-- ===== 组件尺寸 ===== -->
     <dimen name="icon_badge">44dp</dimen>
@@ -24,7 +30,7 @@
     <dimen name="touch_min">48dp</dimen>
     <dimen name="row_height">56dp</dimen>
     <dimen name="row_height_lg">64dp</dimen>
-    <dimen name="hero_month_btn">44dp</dimen>
+    <dimen name="hero_month_btn">36dp</dimen>
 
     <!-- ===== 列表项 / 行 ===== -->
     <dimen name="list_item_height">64dp</dimen>
@@ -32,13 +38,15 @@
     <!-- 大屏上正文的最大宽度：0dp 表示不限宽（手机），平板 / 折叠屏在 sw600dp 里覆盖 -->
     <dimen name="content_max_width">0dp</dimen>
 
-    <!-- ===== 文本 ===== -->
+    <!-- ===== 文本 =====
+         一屏里只有 3 个字号是有意义的：金额（34）、标题（17/15）、正文（14/12）。
+         11sp 只留给「标签」，不允许用来放信息。 -->
     <dimen name="text_caption">11sp</dimen>
     <dimen name="text_small">12sp</dimen>
     <dimen name="text_body">14sp</dimen>
     <dimen name="text_subtitle">15sp</dimen>
-    <dimen name="text_title">16sp</dimen>
-    <dimen name="text_title_lg">18sp</dimen>
+    <dimen name="text_title">17sp</dimen>
+    <dimen name="text_title_lg">20sp</dimen>
     <dimen name="text_amount">16sp</dimen>
-    <dimen name="text_hero">30sp</dimen>
+    <dimen name="text_hero">34sp</dimen>
 </resources>

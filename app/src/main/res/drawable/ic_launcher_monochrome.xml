@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  启动器图标 · 单色层（Android 13+ 「主题图标」用）
-  系统会把整张图刷成同一颜色、只认 alpha，所以这里改成纯描边版：
-  卡片轮廓 + ¥ + 金币轮廓；几何与彩色前景层大致对齐（卡片略小一圈）。
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -11,33 +6,7 @@
     android:viewportHeight="108">
 
     <path
-        android:pathData="M44,29h20a12,12 0 0 1 12,12v26a12,12 0 0 1 -12,12h-20a12,12 0 0 1 -12,-12v-26a12,12 0 0 1 12,-12z"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="4.4"
-        android:strokeLineJoin="round" />
-
-    <path
-        android:pathData="M41,66h10M41,73h9"
-        android:strokeColor="#FF000000"
-        android:strokeAlpha="0.75"
-        android:strokeWidth="3.4"
-        android:strokeLineCap="round" />
-
-    <path
-        android:pathData="M39,38L49.5,48.5M60,38L49.5,48.5M49.5,48.5L49.5,60"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M39,52.5h21M39,56.5h19"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="4"
-        android:strokeLineCap="round" />
-
-    <path
-        android:pathData="M57,66a7,7 0 1 0 14,0a7,7 0 1 0 -14,0"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="3.6"
-        android:strokeLineJoin="round" />
+        android:pathData="M42,30H61C62.5,30 63.7,30.6 64.8,31.7L75.3,42.2C76.4,43.3 77,44.6 77,46V73C77,76.3 74.3,79 71,79H67C65.8,79 65.3,78.3 65,77.2C64.4,75.2 62.8,74 60.8,74C58.8,74 57.2,75.2 56.6,77.2C56.3,78.3 55.8,79 54.6,79H48.7C47.5,79 47,78.3 46.7,77.2C46.1,75.2 44.5,74 42.5,74C40.5,74 38.9,75.2 38.3,77.2C38,78.3 37.5,79 36.3,79H36C32.7,79 30,76.3 30,73V42C30,35.4 35.4,30 42,30Z M40.5,54.5H66.5A2.75,2.75 0,0 1,66.5 60H40.5A2.75,2.75 0,0 1,40.5 54.5Z"
+        android:fillType="evenOdd"
+        android:fillColor="#FFFFFF" />
 </vector>

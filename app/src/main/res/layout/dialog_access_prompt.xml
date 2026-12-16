@@ -39,6 +39,7 @@
         </FrameLayout>
 
         <TextView
+            android:id="@+id/tvPromptTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/gap_m"
@@ -51,6 +52,7 @@
 
     <!-- 用途说明：先讲收益，再讲边界，用户最关心的就是这两件事 -->
     <TextView
+        android:id="@+id/tvPromptBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/gap_m"

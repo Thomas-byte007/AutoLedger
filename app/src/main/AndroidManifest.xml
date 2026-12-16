@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Android 13+ 通知权限（应用自身提醒用） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 后台常驻：前台服务（用户手动开启后才会启动） -->
@@ -28,6 +30,16 @@
         android:theme="@style/Theme.AutoLedger"
         tools:targetApi="35">
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -40,6 +52,11 @@
 
         <activity
             android:name=".ui.EditTransactionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.FinancialAssistantActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -69,6 +86,11 @@
         <activity
             android:name=".ui.LogActivity"
             android:exported="false" />
+
+        <service
+            android:name=".service.AssetSettlementJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- 随手记核心：监听微信 / 支付宝的支付通知 -->
         <service

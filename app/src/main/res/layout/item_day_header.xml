@@ -1,28 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 日期分组标题：小一号、灰一档，只负责「分段」，不与明细行抢注意力 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="@dimen/gap_l"
-    android:paddingTop="18dp"
+    android:paddingTop="14dp"
     android:paddingEnd="@dimen/gap_l"
-    android:paddingBottom="14dp">
+    android:paddingBottom="6dp">
 
     <TextView
         android:id="@+id/tvDay"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp"
+        android:letterSpacing="0.02"
+        android:textColor="@color/text_tertiary"
+        android:textSize="@dimen/text_small"
         android:textStyle="bold" />
 
     <TextView
+                android:fontFamily="@font/inter_medium"
         android:id="@+id/tvDayTotal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
         android:textColor="@color/text_tertiary"
-        android:textSize="@dimen/text_small" />
+        android:textSize="@dimen/text_caption" />
 
 </LinearLayout>

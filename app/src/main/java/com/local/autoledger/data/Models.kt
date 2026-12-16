@@ -95,7 +95,8 @@ data class Txn(
     val autoCategory: Boolean = false,
     val note: String = "",
     val rawText: String = "",
-    val fingerprint: String = ""
+    val fingerprint: String = "",
+    val assetFlow: AssetFlow = AssetFlow.AUTO
 ) {
     val isPending: Boolean get() = !autoCategory
 }
@@ -262,13 +263,21 @@ object TimeFmt {
 }
 
 object Money {
-    private val fmt = java.text.DecimalFormat("#,##0.00", java.text.DecimalFormatSymbols(Locale.US))
+    private val fmt = ThreadLocal.withInitial {
+        java.text.DecimalFormat("#,##0.00", java.text.DecimalFormatSymbols(Locale.US))
+    }
 
     /** 1234 分 -> "12.34" */
-    fun plain(cents: Long): String = fmt.format(cents / 100.0)
+    fun plain(cents: Long): String = checkNotNull(fmt.get()).format(java.math.BigDecimal.valueOf(cents, 2))
 
-    /** 1234 分 -> "¥12.34" */
-    fun yuan(cents: Long): String = "¥" + plain(cents)
+    /**
+     * 1234 分 -> "¥12.34"
+     *
+     * 负数写成 "-¥1,799.00" 而不是 "¥-1,799.00"：符号在货币符号外面才是通行写法，
+     * 结余为负时这个差别一眼就能看出来。
+     */
+    fun yuan(cents: Long): String =
+        if (cents < 0) "-¥" + plain(cents).removePrefix("-") else "¥" + plain(cents)
 
     /** 带正负号：支出为 -，收入为 + */
     fun signed(cents: Long, direction: Direction): String =
@@ -279,8 +288,11 @@ object Money {
         if (text.isNullOrBlank()) return null
         val cleaned = text.replace(",", "").replace("¥", "").replace("￥", "")
             .replace("元", "").trim()
-        val v = cleaned.toDoubleOrNull() ?: return null
-        if (v.isNaN() || v.isInfinite()) return null
-        return Math.round(v * 100)
+        val amount = cleaned.toBigDecimalOrNull() ?: return null
+        // 保留 Math.round 的口径：半分朝正无穷舍入。
+        return runCatching {
+            amount.movePointRight(2).add(java.math.BigDecimal("0.5"))
+                .setScale(0, java.math.RoundingMode.FLOOR).longValueExact()
+        }.getOrNull()
     }
 }

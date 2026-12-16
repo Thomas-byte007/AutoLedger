@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 主壳：上方内容区，下方底部导航。
+     导航条铺纯白、一条发丝线分隔、选中态是淡青胶囊 + 主色字 —— 冷白体系里最轻的分栏方式。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -23,7 +25,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface_card"
+        app:activeIndicatorLabelPadding="0dp"
         app:elevation="0dp"
+        app:itemActiveIndicatorStyle="@style/Widget.AutoLedger.NavIndicator"
         app:itemIconTint="@color/selector_nav_item"
         app:itemTextColor="@color/selector_nav_item"
         app:labelVisibilityMode="labeled"

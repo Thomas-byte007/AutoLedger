@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_tab_report"
         android:title="@string/tab_report" />
     <item
+        android:id="@+id/nav_assets"
+        android:icon="@drawable/ic_tab_assets"
+        android:title="资产" />
+    <item
         android:id="@+id/nav_mine"
         android:icon="@drawable/ic_tab_mine"
         android:title="@string/tab_mine" />

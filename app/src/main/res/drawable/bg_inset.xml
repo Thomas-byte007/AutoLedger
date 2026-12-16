@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 下沉面：白卡里的一块浅青灰，用于字段块 / 统计条 / 记住商户行 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/radius_md" />
+    <solid android:color="@color/surface_variant" />
+</shape>

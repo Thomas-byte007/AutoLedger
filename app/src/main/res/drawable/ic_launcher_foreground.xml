@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  启动器图标 · 前景层（108dp，关键内容收在中心 66dp 安全圆内）
-  语义：一张账单卡片 + 卡面上的 ¥ + 两条账目行 + 右下角一枚金币 = 「随手记一笔钱」。
-  描边统一 4.0~4.6、圆头圆角，与 App 内的线性图标同源。
-  改完请跑 tools/preview_launcher_icon.py 看不同裁形下有没有被切。
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -12,61 +6,34 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 账单卡片 -->
-    <path
-        android:pathData="M44,27h20a14,14 0 0 1 14,14v26a14,14 0 0 1 -14,14h-20a14,14 0 0 1 -14,-14v-26a14,14 0 0 1 14,-14z">
+    <!-- Folded receipt. All foreground details fit inside the central safe zone. -->
+    <group android:translateY="1.1">
+        <path android:pathData="M42,30H61C62.5,30 63.7,30.6 64.8,31.7L75.3,42.2C76.4,43.3 77,44.6 77,46V73C77,76.3 74.3,79 71,79H67C65.8,79 65.3,78.3 65,77.2C64.4,75.2 62.8,74 60.8,74C58.8,74 57.2,75.2 56.6,77.2C56.3,78.3 55.8,79 54.6,79H48.7C47.5,79 47,78.3 46.7,77.2C46.1,75.2 44.5,74 42.5,74C40.5,74 38.9,75.2 38.3,77.2C38,78.3 37.5,79 36.3,79H36C32.7,79 30,76.3 30,73V42C30,35.4 35.4,30 42,30Z"
+            android:fillColor="#113A91" android:fillAlpha="0.13" />
+    </group>
+    <path android:pathData="M42,30H61C62.5,30 63.7,30.6 64.8,31.7L75.3,42.2C76.4,43.3 77,44.6 77,46V73C77,76.3 74.3,79 71,79H67C65.8,79 65.3,78.3 65,77.2C64.4,75.2 62.8,74 60.8,74C58.8,74 57.2,75.2 56.6,77.2C56.3,78.3 55.8,79 54.6,79H48.7C47.5,79 47,78.3 46.7,77.2C46.1,75.2 44.5,74 42.5,74C40.5,74 38.9,75.2 38.3,77.2C38,78.3 37.5,79 36.3,79H36C32.7,79 30,76.3 30,73V42C30,35.4 35.4,30 42,30Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="54"
-                android:startY="27"
-                android:endX="54"
-                android:endY="81"
+                android:startX="52" android:startY="30"
+                android:endX="52" android:endY="79"
                 android:type="linear">
                 <item android:offset="0" android:color="#FFFFFF" />
-                <item android:offset="1" android:color="#E9EFFF" />
+                <item android:offset="1" android:color="#F0F5FF" />
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- 账目行（弱化，只补「这是一张账单」的读感） -->
-    <path
-        android:pathData="M40,66h12M40,74h11"
-        android:strokeColor="#2A55D4"
-        android:strokeAlpha="0.30"
-        android:strokeWidth="3.4"
-        android:strokeLineCap="round" />
-
-    <!-- ¥：V 形 + 竖笔 -->
-    <path
-        android:pathData="M38,36L49,47M60,36L49,47M49,47L49,59"
-        android:strokeColor="#2A55D4"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- ¥：两横 -->
-    <path
-        android:pathData="M38,51h22M38,56.5h21"
-        android:strokeColor="#2A55D4"
-        android:strokeWidth="4"
-        android:strokeLineCap="round" />
-
-    <!-- 金币 -->
-    <path android:pathData="M55,67a10,10 0 1 0 20,0a10,10 0 1 0 -20,0">
+    <path android:pathData="M61,30C62.5,30 63.7,30.6 64.8,31.7L75.3,42.2C76.4,43.3 77,44.6 77,46V49H66C62.7,49 60,46.3 60,43V30Z"
+        android:fillColor="#1A65AB" android:fillAlpha="0.13" />
+    <path android:pathData="M61,30C62.5,30 63.7,30.6 64.8,31.7L75.3,42.2C76.4,43.3 77,44.6 77,46H66C63.2,46 61,43.8 61,41Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="55"
-                android:startY="57"
-                android:endX="75"
-                android:endY="77"
+                android:startX="61" android:startY="30"
+                android:endX="74" android:endY="46"
                 android:type="linear">
-                <item android:offset="0" android:color="#FFE3A6" />
-                <item android:offset="1" android:color="#EFA133" />
+                <item android:offset="0" android:color="#ACEDFF" />
+                <item android:offset="1" android:color="#65CCF2" />
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:pathData="M58.2,67a6.8,6.8 0 1 0 13.6,0a6.8,6.8 0 1 0 -13.6,0"
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.55"
-        android:strokeWidth="1.4" />
+    <path android:pathData="M40.5,54.5H66.5A2.75,2.75 0,0 1,66.5 60H40.5A2.75,2.75 0,0 1,40.5 54.5Z" android:fillColor="#145CF1" />
 </vector>

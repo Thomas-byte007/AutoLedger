@@ -26,12 +26,15 @@ import java.time.YearMonth
  * - **月** 口径：年份左右切换 + 12 宫格直接点任意月份（当前月显示「本月」，未来月份置灰）；
  * - **年** 口径：从有账目的年份里直接挑一个，选中后由 [onYearPicked] 打开年度账单。
  * 这样年度账单的入口就合并进了报表页的同一个面板，不再需要单独的入口卡片。
+ *
+ * [startInYearMode] 为 true 时面板打开直接落在「年」口径（例如导出年度报表的入口）。
  */
 class PeriodPickerSheet(
     private val activity: Activity,
     private var ym: YearMonth,
     private val onMonthPicked: (YearMonth) -> Unit,
-    private val onYearPicked: (Int) -> Unit
+    private val onYearPicked: (Int) -> Unit,
+    private val startInYearMode: Boolean = false
 ) {
 
     private lateinit var binding: SheetPeriodPickerBinding
@@ -41,7 +44,7 @@ class PeriodPickerSheet(
     private var year: Int = ym.year
 
     /** 月 / 年 口径，true = 年 */
-    private var yearMode = false
+    private var yearMode = startInYearMode
 
     /** 有账目的年份（IO 线程查出来缓存），年口径的宫格用它 */
     private var yearsWithData: List<Int> = emptyList()

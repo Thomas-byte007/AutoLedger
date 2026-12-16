@@ -111,13 +111,14 @@ class CategoryBreakdownActivity : AppCompatActivity() {
         val group = Categories.groupByKey(groupKey)
         binding.tvTitle.text = group?.label ?: getString(R.string.tab_report)
         binding.tvPeriod.text = year?.let { "${it} 年" } ?: TimeFmt.monthLabel(ym)
-        // 概览卡是蓝色渐变，图标统一走「白色描边 + 半透明白圆底」，
-        // 和右边那颗占比胶囊是同一套语言（分类自己的颜色留到下面的二级类列表里用）
+        // 面板是淡青底：图标底换成纯白才拎得出来，图标本身用分类色，
+        // 和下面二级类列表里的小圆底是同一套语言
         if (group != null) {
             binding.heroIconBg.backgroundTintList =
-                ColorStateList.valueOf(HERO_ICON_BG)
+                ColorStateList.valueOf(ThemeUtil.color(this, R.color.surface_card))
             binding.heroIcon.setImageResource(group.iconRes)
-            binding.heroIcon.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+            binding.heroIcon.imageTintList =
+                ColorStateList.valueOf(ThemeUtil.color(this, group.colorRes))
         }
         binding.tvGroupName.text = group?.label.orEmpty()
         if (ratio >= 0f) {
@@ -136,7 +137,7 @@ class CategoryBreakdownActivity : AppCompatActivity() {
 
     private fun render(list: List<Txn>) {
         val total = list.sumOf { it.amountCents }
-        binding.tvTotal.text = Money.yuan(total)
+        binding.tvTotal.text = ThemeUtil.heroAmount(this, Money.yuan(total))
         binding.tvMeta.text = if (list.isEmpty()) {
             getString(R.string.breakdown_empty)
         } else {
@@ -212,7 +213,6 @@ class CategoryBreakdownActivity : AppCompatActivity() {
 
     companion object {
         /** 概览卡里的图标底：20% 白，压在蓝色渐变上刚好有层次又不抢戏 */
-        private const val HERO_ICON_BG = 0x33FFFFFF
 
         private const val EXTRA_YEAR = "extra_year"
         private const val EXTRA_MONTH = "extra_month"

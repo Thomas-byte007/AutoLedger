@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 明细列表的「清单纸」：只有上面两角是圆的，一路铺到底。
+     列表短的时候，空白属于这张纸，不会变成一个「空卡片」；列表长的时候就是正常的滚动列表。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface_card" />
+    <corners
+        android:topLeftRadius="@dimen/card_radius"
+        android:topRightRadius="@dimen/card_radius" />
+</shape>

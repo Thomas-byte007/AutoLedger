@@ -2,30 +2,33 @@
 # -*- coding: utf-8 -*-
 """启动器图标预览生成器。
 
-把 res/drawable/ic_launcher_background.xml / ic_launcher_foreground.xml /
-ic_launcher_monochrome.xml 里的几何在 PIL 里重画一遍，输出：
+从 Android 图标的矢量资源生成预览，输出：
 
-    dist/icon-preview/icon-512.png      方形原始画布（透明，可直接当应用商店图标素材）
+    dist/icon-preview/icon-512.png      未加外轮廓裁切的桌面视图
     dist/icon-preview/启动器图标预览.png  一张对照图：完整画布 / 圆角方形 / Squircle / 圆形
                                         + 24~96px 小尺寸可读性 + 单色主题图标版
 
 为什么要有这个脚本：矢量图标在小尺寸、被各家 launcher 裁成不同形状时最容易翻车，
 改完 XML 跑一次就能肉眼确认；模拟器上装包看图标既慢又只能看到一种裁形。
 
-用法（Windows 用系统 Python，自带 PIL）：
+依赖 Pillow 和 fonttools。用法：
     C:\\Users\\<你>\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\preview_launcher_icon.py
 
-注意：几何是手抄 XML 的，改 XML 后这里也要同步改，否则预览会骗人。
+可额外传入输出目录。
 """
-import math
 import os
+import sys
+from pathlib import Path
+from xml.etree import ElementTree
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from fontTools.pens.basePen import BasePen
+from fontTools.svgLib.path import parse_path
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "dist", "icon-preview")
+OUT_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "dist", "icon-preview")
 
-R = 900          # 单张图标的渲染分辨率（大一点再缩，边缘更干净）
+R = 648          # 用高分辨率渲染后再缩小，保留边缘细节
 U = 108.0        # 矢量画布尺寸
 K = R / U        # 单位换算
 
@@ -64,148 +67,86 @@ def stops_at(t, stops):
     return stops[-1][1]
 
 
-def interp(t, stops):
-    """标量版插值（给 alpha 用）"""
-    t = 0.0 if t < 0 else (1.0 if t > 1 else t)
-    for i in range(len(stops) - 1):
-        o1, v1 = stops[i]
-        o2, v2 = stops[i + 1]
-        if t <= o2:
-            span = o2 - o1
-            k = 0.0 if span <= 0 else (t - o1) / span
-            return v1 + (v2 - v1) * k
-    return stops[-1][1]
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+DRAWABLES = Path(ROOT) / "app/src/main/res/drawable"
 
 
-def u(x):
-    """矢量单位 → 像素"""
-    return x * K
+class PathMask(BasePen):
+    def __init__(self, dx, dy, even_odd):
+        super().__init__(None)
+        self.mask = Image.new("L", (R, R))
+        self.dx = dx
+        self.dy = dy
+        self.even_odd = even_odd
+
+    def point(self, p):
+        return ((p[0] + self.dx) * K, (p[1] + self.dy) * K)
+
+    def _moveTo(self, p):
+        self.outline = ImageDraw.Outline()
+        self.outline.move(*self.point(p))
+
+    def _lineTo(self, p):
+        self.outline.line(*self.point(p))
+
+    def _curveToOne(self, a, b, c):
+        self.outline.curve(*self.point(a), *self.point(b), *self.point(c))
+
+    def _closePath(self):
+        self.outline.close()
+        layer = Image.new("L", (R, R))
+        ImageDraw.Draw(layer).shape(self.outline, fill=255)
+        combine = ImageChops.difference if self.even_odd else ImageChops.lighter
+        self.mask = combine(self.mask, layer)
+
+    def _endPath(self):
+        self._closePath()
 
 
-def rline(d, p0, p1, width):
-    """带圆头的线段：先画线，再在两端补圆（PIL 没有 round cap）"""
-    d.line([(u(p0[0]), u(p0[1])), (u(p1[0]), u(p1[1]))], fill=255, width=int(round(u(width))))
-    r = u(width) / 2.0
-    for p in (p0, p1):
-        x, y = u(p[0]), u(p[1])
-        d.ellipse([x - r, y - r, x + r, y + r], fill=255)
-
-
-def stroke_group(shapes, width, color, alpha=1.0):
-    """把一批线段合成一个纯色图层（避免半透明重叠处颜色叠深）"""
-    mask = Image.new("L", (R, R), 0)
-    d = ImageDraw.Draw(mask)
-    for s in shapes:
-        rline(d, s[0], s[1], width)
-    mask = mask.filter(ImageFilter.GaussianBlur(max(0.6, K * 0.25)))
-    if alpha < 1.0:
-        mask = mask.point(lambda v: int(v * alpha))
-    layer = Image.new("RGBA", (R, R), color + (255,))
-    layer.putalpha(mask)
+def linear_gradient(gradient, dx, dy):
+    x0 = (float(gradient.get(ANDROID + "startX")) + dx) * K
+    y0 = (float(gradient.get(ANDROID + "startY")) + dy) * K
+    vx = (float(gradient.get(ANDROID + "endX")) + dx) * K - x0
+    vy = (float(gradient.get(ANDROID + "endY")) + dy) * K - y0
+    norm = vx * vx + vy * vy
+    stops = [(float(item.get(ANDROID + "offset")), rgb(item.get(ANDROID + "color")))
+             for item in gradient.findall("item")]
+    palette = [tuple(int(v) for v in stops_at(i / 1024, stops)) + (255,) for i in range(1025)]
+    xs = [(x - x0) * vx / norm for x in range(R)]
+    ys = [(y - y0) * vy / norm for y in range(R)]
+    layer = Image.new("RGBA", (R, R))
+    layer.putdata([palette[min(1024, max(0, round((x + y) * 1024)))] for y in ys for x in xs])
     return layer
 
 
-def paste(img, layer):
-    img.alpha_composite(layer)
+def render_vector(name, color=None):
+    root = ElementTree.parse(DRAWABLES / (name + ".xml")).getroot()
+    image = Image.new("RGBA", (R, R))
+
+    def draw(parent, dx=0, dy=0):
+        for node in parent:
+            if node.tag == "group":
+                draw(node, dx + float(node.get(ANDROID + "translateX", 0)),
+                     dy + float(node.get(ANDROID + "translateY", 0)))
+                continue
+            pen = PathMask(dx, dy, node.get(ANDROID + "fillType") == "evenOdd")
+            parse_path(node.get(ANDROID + "pathData"), pen)
+            gradient = node.find(".//gradient")
+            if color is not None or gradient is None:
+                layer = Image.new("RGBA", (R, R), color or rgb(node.get(ANDROID + "fillColor")))
+            else:
+                layer = linear_gradient(gradient, dx, dy)
+            alpha = float(node.get(ANDROID + "fillAlpha", "1"))
+            layer.putalpha(pen.mask.point(lambda v: round(v * alpha)))
+            image.alpha_composite(layer)
+
+    draw(root)
+    return image
 
 
-def build_background():
-    """蓝色渐变底板 + 左上角柔光"""
-    img = Image.new("RGBA", (R, R))
-    base = [(0.0, rgb("#5C8CFF")), (0.55, rgb("#3B6CF6")), (1.0, rgb("#244FCB"))]
-    white = (255, 255, 255)
-    cx, cy, rad = u(0.22 * U), u(0.16 * U), u(0.82 * U)
-    px = img.load()
-    for y in range(R):
-        v = y / K
-        for x in range(R):
-            uu = x / K
-            c = stops_at((uu + v) / (2 * U), base)
-            d = math.hypot(x - cx, y - cy) / rad
-            if d < 1.0:
-                a = interp(d, [(0.0, 89.0), (0.55, 20.0), (1.0, 0.0)]) / 255.0
-                c = mix(c, white, a)
-            px[x, y] = (int(c[0]), int(c[1]), int(c[2]), 255)
-    return img
-
-
-def build_foreground():
-    """账单卡片 + ¥ + 账目行 + 金币（透明底，叠在底板之上）"""
-    img = Image.new("RGBA", (R, R), (0, 0, 0, 0))
-
-    # 卡片：圆角矩形 + 竖向渐变
-    box = [(u(30), u(27)), (u(78), u(81))]
-    card_mask = Image.new("L", (R, R), 0)
-    ImageDraw.Draw(card_mask).rounded_rectangle(box, radius=u(14), fill=255)
-    card = Image.new("RGBA", (R, R), (0, 0, 0, 0))
-    d = ImageDraw.Draw(card)
-    top, bottom = rgb("#FFFFFF"), rgb("#E9EFFF")
-    y0, y1 = int(u(27)), int(u(81))
-    for y in range(y0, y1):
-        c = mix(top, bottom, (y / K - 27.0) / 54.0)
-        d.line([(u(30), y), (u(78), y)], fill=(int(c[0]), int(c[1]), int(c[2]), 255))
-    card.putalpha(card_mask.filter(ImageFilter.GaussianBlur(max(0.6, K * 0.25))))
-    paste(img, card)
-
-    # 账目行
-    paste(img, stroke_group(
-        [((40, 66), (52, 66)), ((40, 74), (51, 74))], 3.4, rgb("#2A55D4"), alpha=0.30))
-
-    # ¥：V 形 + 竖笔
-    paste(img, stroke_group(
-        [((38, 36), (49, 47)), ((60, 36), (49, 47)), ((49, 47), (49, 59))], 4.4, rgb("#2A55D4")))
-    # ¥：两横
-    paste(img, stroke_group([((38, 51), (60, 51)), ((38, 56.5), (59, 56.5))], 4.0, rgb("#2A55D4")))
-
-    # 金币：渐变圆 + 内圈高光
-    coin = Image.new("RGBA", (R, R), (0, 0, 0, 0))
-    cbox = [(u(55), u(57)), (u(75), u(77))]
-    cg = [(0.0, rgb("#FFE3A6")), (1.0, rgb("#EFA133"))]
-    cd = ImageDraw.Draw(coin)
-    for y in range(int(u(57)), int(u(77)) + 1):
-        v = y / K
-        c = stops_at(((v - 57.0) / 20.0), cg)
-        cd.line([(u(55), y), (u(75), y)], fill=(int(c[0]), int(c[1]), int(c[2]), 255))
-    cmask = Image.new("L", (R, R), 0)
-    ImageDraw.Draw(cmask).ellipse([(u(55), u(57)), (u(75), u(77))], fill=255)
-    coin.putalpha(cmask.filter(ImageFilter.GaussianBlur(max(0.6, K * 0.25))))
-    paste(img, coin)
-
-    ring = Image.new("L", (R, R), 0)
-    rd = ImageDraw.Draw(ring)
-    rd.ellipse([(u(58.2), u(60.2)), (u(71.8), u(73.8))], outline=255, width=int(round(u(1.4))))
-    ring = ring.filter(ImageFilter.GaussianBlur(max(0.5, K * 0.2))).point(lambda v: int(v * 0.55))
-    rl = Image.new("RGBA", (R, R), (255, 255, 255, 255))
-    rl.putalpha(ring)
-    paste(img, rl)
-    return img
-
-
-def build_monochrome(color):
-    """单色（主题图标）版：卡片轮廓 + ¥ + 金币轮廓"""
-    img = Image.new("RGBA", (R, R), (0, 0, 0, 0))
-    box = [(u(32), u(29)), (u(76), u(79))]
-
-    outline = Image.new("L", (R, R), 0)
-    ImageDraw.Draw(outline).rounded_rectangle(box, radius=u(12), outline=255,
-                                              width=int(round(u(4.4))))
-    ol = Image.new("RGBA", (R, R), color + (255,))
-    ol.putalpha(outline.filter(ImageFilter.GaussianBlur(max(0.6, K * 0.25))))
-    paste(img, ol)
-
-    paste(img, stroke_group(
-        [((41, 66), (51, 66)), ((41, 73), (50, 73))], 3.4, color, alpha=0.75))
-    paste(img, stroke_group(
-        [((39, 38), (49.5, 48.5)), ((60, 38), (49.5, 48.5)), ((49.5, 48.5), (49.5, 60))], 4.4, color))
-    paste(img, stroke_group([((39, 52.5), (60, 52.5)), ((39, 56.5), (58, 56.5))], 4.0, color))
-
-    ring = Image.new("L", (R, R), 0)
-    ImageDraw.Draw(ring).ellipse([(u(57), u(59)), (u(71), u(73))],
-                                 outline=255, width=int(round(u(3.6))))
-    rl = Image.new("RGBA", (R, R), color + (255,))
-    rl.putalpha(ring.filter(ImageFilter.GaussianBlur(max(0.6, K * 0.25))))
-    paste(img, rl)
-    return img
+def adaptive_view(img):
+    edge = round(18 * K)
+    return img.crop((edge, edge, R - edge, R - edge)).resize((R, R), Image.LANCZOS)
 
 
 def mask_rounded(radius_ratio):
@@ -243,14 +184,13 @@ def masked(icon, mask, size):
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    bg = build_background()
-    fg = build_foreground()
-    icon = bg.copy()
-    icon.alpha_composite(fg)
+    canvas = render_vector("ic_launcher_background")
+    canvas.alpha_composite(render_vector("ic_launcher_foreground"))
+    icon = adaptive_view(canvas)
 
     icon.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT_DIR, "icon-512.png"))
 
-    mono = build_monochrome(rgb("#1B2540"))
+    mono = adaptive_view(render_vector("ic_launcher_monochrome", rgb("#1B2540")))
 
     page = rgb("#F4F6FB")
     card = (255, 255, 255)
@@ -278,7 +218,7 @@ def main():
     for name, mk in masks:
         tile = Image.new("RGBA", (big, big), card + (255,))
         if mk is None:
-            tile.alpha_composite(icon.resize((big, big), Image.LANCZOS))
+            tile.alpha_composite(canvas.resize((big, big), Image.LANCZOS))
         else:
             tile.alpha_composite(masked(icon, mk, big))
         sheet.paste(tile.convert("RGB"), (x, y))

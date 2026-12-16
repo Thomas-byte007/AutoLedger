@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  键盘上的「删一位」键。
+  以前是「方框里套个小 ×」（⌫ 那种画法），在这个白键上看着像第二个关闭按钮，
+  而且框大叉小、缩得快看不见；现在只留一个普通的 ×，
+  跟旁边的 − / + 一样是纯符号，笔画粗细也和数字键对齐。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6,6l12,12M18,6L6,18"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>

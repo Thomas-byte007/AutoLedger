@@ -30,6 +30,7 @@ class LedgerDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION
         db.execSQL("CREATE INDEX idx_txn_time ON txn(occurred_at DESC)")
         db.execSQL("CREATE INDEX idx_txn_cat  ON txn(category_key)")
         db.execSQL("CREATE INDEX idx_txn_fp   ON txn(fingerprint)")
+        AssetRepository.createSchema(db)
         db.execSQL(
             """
             CREATE TABLE rule (
@@ -61,6 +62,7 @@ class LedgerDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION
             seedRules(db, onlyMissingCategories = false)
         }
         if (oldVersion < 4) createOverrideTable(db)
+        if (oldVersion < 5) AssetRepository.createSchema(db)
     }
 
     /**
@@ -164,7 +166,7 @@ class LedgerDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION
 
     companion object {
         const val NAME = "ledger.db"
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** category_override.level：一级类 */
         const val LEVEL_GROUP = 0

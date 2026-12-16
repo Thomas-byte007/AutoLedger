@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="chip_bg">#EFF0F3</color>
-    <color name="chip_text">#5A616E</color>
+    <!-- 未选中 chip：下沉面 + 次级字；选中态在 selector 里切成主色 -->
+    <color name="chip_bg">#E8F0F6</color>
+    <color name="chip_text">#4E5B69</color>
 </resources>

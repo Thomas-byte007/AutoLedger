@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:colorBackground"
+    android:fitsSystemWindows="true"
     android:overScrollMode="never"
     android:scrollbars="none">
 
@@ -122,28 +123,28 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:alpha="0.85"
                     android:text="@string/year_total_expense"
-                    android:textColor="@color/white"
+                    android:textColor="@color/hero_ink"
                     android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvExpense"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
                     android:text="¥0.00"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/text_hero"
-                    android:textStyle="bold" />
+                    android:textColor="@color/hero_ink"
+                    android:textSize="@dimen/text_hero" />
 
                 <TextView
+                android:fontFamily="@font/inter_medium"
+                android:fontFeatureSettings="tnum"
                     android:id="@+id/tvCompare"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/gap_xs"
-                    android:alpha="0.9"
-                    android:textColor="@color/white"
+                    android:textColor="@color/hero_ink"
                     android:textSize="12sp"
                     tools:text="较去年少花 12.3%" />
 
@@ -151,7 +152,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="@dimen/gap_l"
-                    android:background="@color/divider_translucent" />
+                    android:background="@color/hero_panel_line" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -168,9 +169,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.8"
                             android:text="@string/income"
-                            android:textColor="@color/white"
+                            android:textColor="@color/hero_ink"
                             android:textSize="11sp" />
 
                         <TextView
@@ -178,10 +178,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:textColor="@color/white"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
+                            android:textColor="@color/hero_ink"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="¥0.00" />
                     </LinearLayout>
 
@@ -194,9 +194,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.8"
                             android:text="@string/year_average"
-                            android:textColor="@color/white"
+                            android:textColor="@color/hero_ink"
                             android:textSize="11sp" />
 
                         <TextView
@@ -204,10 +203,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:textColor="@color/white"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
+                            android:textColor="@color/hero_ink"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="¥0.00" />
                     </LinearLayout>
 
@@ -220,9 +219,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.8"
                             android:text="@string/balance"
-                            android:textColor="@color/white"
+                            android:textColor="@color/hero_ink"
                             android:textSize="11sp" />
 
                         <TextView
@@ -230,10 +228,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:textColor="@color/white"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
+                            android:textColor="@color/hero_ink"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="¥0.00" />
                     </LinearLayout>
                 </LinearLayout>
@@ -279,10 +277,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="8 个月" />
                     </LinearLayout>
 
@@ -304,10 +302,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="328 笔" />
                     </LinearLayout>
 
@@ -329,10 +327,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="196 天" />
                     </LinearLayout>
                 </LinearLayout>
@@ -395,11 +393,11 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
                             android:maxLines="1"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/text_subtitle"
-                            android:textStyle="bold"
                             tools:text="¥1,299.00 · 房租" />
                     </LinearLayout>
                 </LinearLayout>

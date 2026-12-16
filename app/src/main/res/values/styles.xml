@@ -3,6 +3,7 @@
     <!--
       数字键盘上的一个键。GridLayout 的 0dp + 行列权重会把格子平均撑开，
       外层容器给了确定的高度（252dp），所以每格稳稳落在 58dp 上下，够得上 48dp 的最小点击区。
+      冷白版：键面纯白 + 14dp 圆角，容器铺下沉面，键才有「浮在冷白上」的实体感。
     -->
     <style name="KeypadKey">
         <item name="android:layout_width">0dp</item>
@@ -14,7 +15,7 @@
         <item name="android:background">@drawable/bg_keypad_key_ripple</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textSize">22sp</item>
@@ -36,8 +37,28 @@
         <item name="android:paddingTop">14dp</item>
         <item name="android:paddingEnd">4dp</item>
         <item name="android:paddingBottom">6dp</item>
-        <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 分区小标签：全 App 统一用它，11sp + 字距 8%，比正文灰一档 -->
+    <style name="LabelSection" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 卡片标题：15sp 半粗主色字，是全 App 唯一的「小标题」规格 -->
+    <style name="TitleCard" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -45,5 +66,12 @@
     <style name="EntryTabText" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 幽灵图标按钮：无底色，只靠水波纹，36~48dp 见方 -->
+    <style name="IconButtonGhost" parent="">
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:scaleType">fitCenter</item>
     </style>
 </resources>

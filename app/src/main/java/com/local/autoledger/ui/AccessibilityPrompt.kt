@@ -49,15 +49,29 @@ object AccessibilityPrompt {
     fun shouldShow(granted: Boolean, shown: Boolean): Boolean = !granted && !shown
 
     /**
+     * 授权是不是「曾经成功开通过、后来被系统摘掉」。
+     *
+     * 依据是 [Prefs.lastAccessAt]：它只在服务 onServiceConnected 里写，能写进去就说明
+     * 用户确实在系统设置里开过这个开关。这种情况必须和「从来没开过」分开说 ——
+     * 否则用户清完后台再打开 App，会以为是自己弄错了或者 App 坏了。
+     *
+     * @param granted 此刻系统设置里是否仍开着
+     */
+    @VisibleForTesting
+    fun isRevoked(granted: Boolean, lastConnectedAt: Long): Boolean =
+        !granted && lastConnectedAt > 0L
+
+    /**
      * 应用启动后调用一次（MainActivity.onCreate 里延迟一小会儿调）。
      * @return 是否真的弹出了弹窗
      */
     fun maybeShow(activity: AppCompatActivity): Boolean {
         // 系统授权的判定只看「设置里开没开」，不能看服务进程活着没 ——
         // 服务被系统回收不代表用户撤回了授权，详见 PermissionsUtil.hasAccessibility
-        if (!shouldShow(PermissionsUtil.hasAccessibility(activity), shownThisSession)) return false
+        val granted = PermissionsUtil.hasAccessibility(activity)
+        if (!shouldShow(granted, shownThisSession)) return false
         shownThisSession = true
-        showDialog(activity)
+        showDialog(activity, revoked = isRevoked(granted, Prefs.lastAccessAt))
         return true
     }
 
@@ -77,15 +91,24 @@ object AccessibilityPrompt {
         Toast.makeText(activity, R.string.access_prompt_done, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showDialog(activity: AppCompatActivity) {
+    /**
+     * @param revoked true 表示「开通过、后来被系统摘掉了」，换一套说明文案：
+     *                这时候用户最需要知道的是「不是你没开，是手机清理带走的」。
+     */
+    private fun showDialog(activity: AppCompatActivity, revoked: Boolean) {
         val binding = DialogAccessPromptBinding.inflate(activity.layoutInflater)
+        if (revoked) {
+            binding.tvPromptTitle.setText(R.string.access_prompt_title_revoked)
+            binding.tvPromptBody.setText(R.string.access_prompt_body_revoked)
+        }
+        val okRes = if (revoked) R.string.access_prompt_ok_revoked else R.string.access_prompt_ok
         dialog?.dismiss()
         dialog = MaterialAlertDialogBuilder(activity)
             .setView(binding.root)
             // 「取消」：只关掉本次弹窗，不改任何状态（传 null 即默认 dismiss）
             .setNegativeButton(R.string.access_prompt_cancel, null)
             // 「确定」：跳到系统无障碍设置页；开不开由用户在系统里决定
-            .setPositiveButton(R.string.access_prompt_ok) { _, _ ->
+            .setPositiveButton(okRes) { _, _ ->
                 awaitingResult = true
                 PermissionsUtil.openAccessibilitySettings(activity)
             }

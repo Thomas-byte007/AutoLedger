@@ -122,7 +122,7 @@ class ReportFragment : Fragment() {
         binding.tvMonth.text = TimeFmt.monthLabel(ym)
         binding.btnNextMonth.alpha = if (ym < YearMonth.now()) 1f else 0.4f
 
-        binding.tvExpense.text = Money.yuan(summary.expenseCents)
+        binding.tvExpense.text = ThemeUtil.heroAmount(requireContext(), Money.yuan(summary.expenseCents))
         binding.tvIncome.text = Money.yuan(summary.incomeCents)
         binding.tvCount.text = "${summary.count} 笔"
 

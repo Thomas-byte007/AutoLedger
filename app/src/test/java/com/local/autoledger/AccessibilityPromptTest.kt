@@ -67,6 +67,20 @@ class AccessibilityPromptTest {
         }
     }
 
+    /**
+     * 「从来没开过」和「开通过、后来被系统清掉」必须分开：前者要教用户怎么开，
+     * 后者要说清是被系统清理带走的。判反了，用户会以为是自己弄错或 App 坏了。
+     */
+    @Test
+    fun 授权被系统摘掉时判定为需要恢复() {
+        // 没有连上过的记录 —— 属于「还没开」
+        assertFalse(AccessibilityPrompt.isRevoked(granted = false, lastConnectedAt = 0L))
+        // 连上过、现在系统里没了 —— 被清理带走
+        assertTrue(AccessibilityPrompt.isRevoked(granted = false, lastConnectedAt = 1_000L))
+        // 现在开着 —— 正常状态，不需要恢复
+        assertFalse(AccessibilityPrompt.isRevoked(granted = true, lastConnectedAt = 1_000L))
+    }
+
     /** 模拟系统设置里的「已开启的无障碍服务」列表 */
     private fun writeEnabledServices(value: String) {
         Settings.Secure.putString(

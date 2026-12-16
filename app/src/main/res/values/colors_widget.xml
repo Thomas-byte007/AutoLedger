@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 待分类提示条：暖调降饱和，不再用亮黄 -->
-    <color name="banner_bg">#FAF5EC</color>
-    <color name="banner_pill">#EFE2CC</color>
-    <color name="badge_pending_bg">#F6ECDC</color>
-    <color name="badge_pending_text">#85551A</color>
-    <color name="divider_translucent">#33FFFFFF</color>
-    <color name="legend_track">#EDEEF1</color>
+    <!-- 提示条：用品牌冷青的淡底，不再用暖黄。
+         暖黄在冷白底上是「另一种设计语言」，一条就把整屏拉回旧版。 -->
+    <color name="banner_bg">#EDF6F9</color>
+    <color name="banner_pill">#0E7490</color>
+    <color name="badge_pending_bg">#DFF0F5</color>
+    <color name="badge_pending_text">#0A5468</color>
+    <color name="divider_translucent">#1A0B1620</color>
+    <color name="legend_track">#E8F0F6</color>
 </resources>

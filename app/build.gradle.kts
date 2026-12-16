@@ -26,8 +26,8 @@ android {
         applicationId = "com.local.autoledger"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.6.1"
+        versionCode = 22
+        versionName = "2.0.1"
         vectorDrawables { useSupportLibrary = true }
     }
 

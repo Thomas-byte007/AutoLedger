@@ -1,5 +1,7 @@
 package com.local.autoledger.capture
 
+import com.local.autoledger.data.AssetFlow
+
 import android.content.Context
 import android.net.Uri
 import com.local.autoledger.data.Channel
@@ -120,7 +122,8 @@ object BillImporter {
                 occurredAt = time,
                 autoCategory = match.auto || categoryKey == "refund",
                 note = item.take(60),
-                rawText = rawText
+                rawText = rawText,
+                assetFlow = AssetFlow.detect(type)
             )
         }
 

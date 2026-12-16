@@ -20,6 +20,8 @@ class MoneyTest {
     @Test
     fun `带货币符号`() {
         assertEquals("¥12.34", Money.yuan(1234))
+        // 结余为负时符号在货币符号外面
+        assertEquals("-¥1,799.00", Money.yuan(-179_900))
     }
 
     @Test

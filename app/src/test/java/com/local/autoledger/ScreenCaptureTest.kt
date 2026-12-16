@@ -103,7 +103,7 @@ class ScreenCaptureTest {
         // 这一帧不能记账，但必须被认成「金额还没出来」，服务才会安排重扫。
         val early = "碰一下就支付 支付成功 完成"
         assertNull(PaymentParser.parsePaymentScreen(PaymentParser.PKG_ALIPAY, early))
-        assertEquals(true, PaymentParser.incompleteSuccessPage(PaymentParser.PKG_ALIPAY, early))
+        assertEquals(true, PaymentParser.maybeRescan(PaymentParser.PKG_ALIPAY, early))
 
         // 金额渲染出来之后，同一套文案就能正常解析
         val p = PaymentParser.parsePaymentScreen(
@@ -119,17 +119,17 @@ class ScreenCaptureTest {
         // 没有「成功」字样的中间态页面不触发重扫
         assertEquals(
             false,
-            PaymentParser.incompleteSuccessPage(PaymentParser.PKG_ALIPAY, "碰一下就支付 付款方式选择")
+            PaymentParser.maybeRescan(PaymentParser.PKG_ALIPAY, "碰一下就支付 付款方式选择")
         )
         // 只有金额没有成功字样，同样不重扫
         assertEquals(
             false,
-            PaymentParser.incompleteSuccessPage(PaymentParser.PKG_WECHAT, "¥25.00 瑞幸咖啡 零钱")
+            PaymentParser.maybeRescan(PaymentParser.PKG_WECHAT, "¥25.00 瑞幸咖啡 零钱")
         )
         // 非微信 / 支付宝的页面一律不管
         assertEquals(
             false,
-            PaymentParser.incompleteSuccessPage("com.taobao.taobao", "支付成功")
+            PaymentParser.maybeRescan("com.taobao.taobao", "支付成功")
         )
     }
 

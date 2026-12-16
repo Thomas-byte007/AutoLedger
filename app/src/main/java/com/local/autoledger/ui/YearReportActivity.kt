@@ -103,7 +103,7 @@ class YearReportActivity : AppCompatActivity() {
         binding.contentRoot.post { scrollTop() }
 
         binding.tvExpense.isVisible = true
-        binding.tvExpense.text = Money.yuan(summary.expenseCents)
+        binding.tvExpense.text = ThemeUtil.heroAmount(this, Money.yuan(summary.expenseCents))
         binding.tvIncome.text = Money.yuan(summary.incomeCents)
         binding.tvBalance.text = Money.yuan(summary.balanceCents)
         binding.tvAvg.text = Money.yuan(summary.avgExpenseCents)

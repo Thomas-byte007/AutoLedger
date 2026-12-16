@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.local.autoledger.R
 import com.local.autoledger.data.Money
 import kotlin.math.max
@@ -33,11 +34,13 @@ class BarChartView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textSize = 11f * scaledDensity
+        typeface = ResourcesCompat.getFont(context, R.font.inter_medium)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         color = ContextCompat.getColor(context, R.color.text_primary)
         textSize = 10f * scaledDensity
+        typeface = ResourcesCompat.getFont(context, R.font.inter_medium)
     }
 
     private val expenseColor = ContextCompat.getColor(context, R.color.brand_primary)

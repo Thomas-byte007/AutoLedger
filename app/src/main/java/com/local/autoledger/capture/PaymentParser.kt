@@ -43,7 +43,14 @@ object PaymentParser {
     )
     private val EXPENSE_HINTS = listOf(
         "支付成功", "付款成功", "已支付", "已付款", "支付了", "支出", "扣款", "消费",
-        "付款", "支付", "已转账", "转出"
+        "付款", "支付", "已转账", "转出",
+        // 下面这些也是「钱花出去了」的确定表达，但字面没有「支付 / 付款」，
+        // 旧版没覆盖到，导致支付宝部分成功页（碰一下之后只写「交易完成」）漏记。
+        // 注意它们同时出现在 SCREEN_HINTS 里，这里是为了让收支方向也能判出来。
+        // 「交易成功」故意不放进来 —— 它语义上偏完成态，但一屏里常和「交易关闭 /
+        // 账单列表」混在一起，历史上视作「方向不明」更稳，宁可漏不可错。
+        "交易完成", "完成支付", "支付完成", "付款完成", "扣款成功",
+        "已扣款", "支付已成功", "支付已"
     )
 
     /**
@@ -51,10 +58,16 @@ object PaymentParser {
      *
      * 只认「已经付完了」的确定性表达，不认「正在支付 / 等待付款」这类中间态 ——
      * 中间态页面同样有金额，但那笔钱还没出去。
+     *
+     * 覆盖面要跟着支付 App 的改版走：支付宝「碰一下」的成功页措辞是「支付成功」，
+     * 但有些版本 / 场景只写「交易完成」「完成支付」「扣款成功」之类，
+     * 以前没覆盖到就会被当成「没有成功字样」整页跳过，碰一下那一笔就永久漏记。
      */
     private val SCREEN_HINTS = listOf(
         "支付成功", "付款成功", "交易成功", "已付款", "支付完成", "付款完成",
-        "已完成支付", "收款成功", "退款成功", "已存入零钱", "已存入余额"
+        "已完成支付", "完成支付", "交易完成", "支付结果", "付款结果",
+        "扣款成功", "已扣款", "支付已成功", "支付已", "收款成功",
+        "退款成功", "已存入零钱", "已存入余额"
     )
 
     /**
@@ -73,8 +86,9 @@ object PaymentParser {
         "立即付款", "去支付", "免密支付开通", "向你付款", "向你转账"
     )
 
-    /** 支付结果页只有几个字；超过这个长度基本就是账单列表页了 */
-    private const val SCREEN_MAX_CHARS = 260
+    /** 支付结果页只有几个字；超过这个长度基本就是账单列表页了。
+     *  支付宝成功页常塞广告 / 红包入口，文本偏长，放宽后靠 [isLikelyList] 这道更准的闸兜底 */
+    private const val SCREEN_MAX_CHARS = 600
 
     /** 页面兜底金额：必须带两位小数，避免把日期、件数之类的数字认成钱 */
     private val SCREEN_AMOUNT_RE = Regex("""-?\s*([0-9][0-9,]*\.[0-9]{2})""")
@@ -139,8 +153,11 @@ object PaymentParser {
         if (body.isEmpty()) return null
         if (skipReason(pkg, body) != null) return null
 
-        val amount = extractAmount(body) ?: return null
+        // 方向先定：通知里金额常常不带 ¥ / 元（支付宝「碰一下」、部分微信退款写成
+        // 「退款 25.00」），底下才敢去认「裸数字」金额 —— 否则像「2024.12」这种日期、
+        // 或订单号里的两位小数会被错当成钱。只有已经明确是收 / 支消息时才放宽。
         val direction = decideDirection(body) ?: return null
+        val amount = extractAmount(body) ?: extractScreenAmount(body) ?: return null
 
         return Parsed(
             amountCents = amount,
@@ -186,6 +203,7 @@ object PaymentParser {
         if (level1SkipReason(body) != null) return null
         if (containsAny(body, SCREEN_NOISE)) return null
         if (!containsAny(body, SCREEN_HINTS)) return null
+        if (isLikelyList(body)) return null
 
         // 支付成功页上的金额常常不带「¥ / 元」，就是一个 -12.50。
         // 兜底正则要求带两位小数，正是为了不把日期、数量之类的数字当成钱。
@@ -203,27 +221,66 @@ object PaymentParser {
     }
 
     /**
-     * 这是个「已经付完了」的页面，但金额还没出现。
+     * 这个支付 App 的页面「看起来像一笔支付结果，但此刻还解析不出完整的一笔」，
+     * 需要调用方稍后重扫。
      *
-     * 支付宝「碰一下」的支付成功页，金额是**从无到有做动画渲染**出来的：窗口刚出现、
-     * 窗口事件打过来的时候，金额对应的节点还不在无障碍树里，[parsePaymentScreen]
-     * 自然只能返回 null。这种「缺的只是时间」的页面不该被当成解析失败，
-     * 调用方看到它就稍后重扫一次（见 [com.local.autoledger.capture.PaymentAccessibilityService]）。
+     * 支付宝「碰一下」的成功页，金额是**从无到有做动画渲染**的：窗口刚出现、窗口事件
+     * 打过来的那一帧，金额节点还不在无障碍树里，[parsePaymentScreen] 只能返回 null。
+     * 这种「缺的只是时间」的页面不该当成解析失败丢掉的。
+     *
+     * 比旧版更宽：除了「有成功字样但还没金额」这种经典碰一下帧，也覆盖
+     * 「刚弹出来、只有极短文本」的最早期一帧 —— 否则那帧既没成功字样也没金额，
+     * 会被当成无关页面直接跳过，而紧接着的重扫又因为 [PaymentAccessibilityService] 的
+     * 节流错过了渲染完成的瞬间，整笔就漏掉。
      */
-    fun incompleteSuccessPage(pkg: String, text: String): Boolean {
+    fun maybeRescan(pkg: String, text: String): Boolean {
         if (channelOf(pkg) == null) return false
         val body = flatten(text)
         if (body.isEmpty() || body.length > SCREEN_MAX_CHARS) return false
         if (level1SkipReason(body) != null) return false
         if (containsAny(body, SCREEN_NOISE)) return false
-        if (!containsAny(body, SCREEN_HINTS)) return false
-        // 命中「支付成功」却连一个像金额的数字都没有 —— 就是金额还没渲染出来的那一帧
-        return extractAmount(body) == null && extractScreenAmount(body) == null
+        if (isLikelyList(body)) return false
+
+        val amt = extractAmount(body) ?: extractScreenAmount(body)
+        val dir = decideDirection(body)
+        val hint = containsAny(body, SCREEN_HINTS)
+
+        return when {
+            // 经典碰一下：成功字样已出现，金额 / 方向还在做动画
+            hint && (amt == null || dir == null) -> true
+            // 最早期一帧：文本极少（还没渲染完）、金额也还没出来、且带支付相关字样，
+            // 先占个位等下一帧补扫。已经出现金额却没成功字样的页面不算「加载中」，不重扫。
+            body.length <= 40 && amt == null && containsAny(body, PAYMENT_TOKENS) -> true
+            else -> false
+        }
     }
+
+    /** 极早期帧判定用的「这是不是支付相关页面」信号词 */
+    private val PAYMENT_TOKENS = listOf(
+        "支付", "收款", "退款", "支付宝", "微信", "成功", "消费", "转账",
+        "付款", "余额", "红包", "¥", "元"
+    )
 
     private fun extractScreenAmount(text: String): Long? {
         val m = SCREEN_AMOUNT_RE.find(text) ?: return null
-        return Money.parseToCents(m.groupValues[1])
+        val cents = Money.parseToCents(m.groupValues[1]) ?: return null
+        // 不为 0 才认：支付结果页偶尔会出现「0.00」之类的占位，记一笔 0 元没意义
+        if (cents <= 0L) return null
+        return cents
+    }
+
+    /**
+     * 这是不是一张账单列表页（而非单笔支付结果页）。
+     *
+     * 列表页会把「交易成功 / 交易完成」和一堆金额重复刷很多遍 —— 它同样命中成功字样、
+     * 同样有金额，单靠长度闸已经不够稳（支付宝成功页现在也爱塞长文案）。
+     * 真正的区别是：结果页通常只有**一两个**金额，列表页有一串。所以按「出现的金额次数」
+     * 来判，超过 3 次就当成列表整页丢，宁可漏也不记一笔看上去像账单汇总的东西。
+     * （用次数而不是「不同金额个数」，因为列表里那十几笔往往金额还都一样。）
+     */
+    private fun isLikelyList(text: String): Boolean {
+        val count = SCREEN_AMOUNT_RE.findAll(text).count()
+        return count > 3
     }
 
     // ------------------------------------------------------------- 内部

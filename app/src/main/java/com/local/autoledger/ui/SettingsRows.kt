@@ -66,6 +66,9 @@ object SettingsRows {
         sub: String
     ) {
         paint(context, row.iconBg, row.tvIcon, icon, danger = false)
+        // 格子本身是下沉面，图标底改成纯白才拎得出来；沿用淡青会糊成一块
+        row.iconBg.backgroundTintList =
+            ColorStateList.valueOf(ThemeUtil.color(context, R.color.surface_card))
         row.tvTitle.text = title
         row.tvSub.text = sub
     }

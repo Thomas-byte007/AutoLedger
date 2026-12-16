@@ -21,8 +21,8 @@
 
     <string name="accessibility_service_label">随手记 · 辅助记账</string>
     <string name="accessibility_desc">只在微信、支付宝的「支付成功」页面读取金额，用于自动记账。不读取聊天内容、不读取密码输入框，所有数据仅保存在本机。</string>
-    <string name="access_title">辅助记账（读支付结果页）</string>
-    <string name="access_sub">支付没弹通知时也能记账，需要在系统「无障碍」中开启</string>
+    <string name="access_title">辅助记账</string>
+    <string name="access_sub">补上未收到通知的付款，需在系统「无障碍」中开启</string>
     <string name="access_on">辅助记账已开启</string>
     <string name="access_off">辅助记账已关闭</string>
 
@@ -34,12 +34,16 @@
     <string name="access_prompt_ok">确定</string>
     <string name="access_prompt_cancel">取消</string>
     <string name="access_prompt_done">辅助记账已开启，没弹通知的那一笔也会记下来</string>
+    <!-- 授权曾经开通过、后来被系统清理摘掉：说法要和「从没开过」区分开 -->
+    <string name="access_prompt_title_revoked">恢复「辅助记账」</string>
+    <string name="access_prompt_body_revoked">手机清理后台时，把「辅助记账」的授权一并关掉了，这段时间的付款可能没有记上。\n\n重新打开一次即可恢复，不需要重装或清除数据。</string>
+    <string name="access_prompt_ok_revoked">去恢复</string>
     <string name="battery_title">省电策略放行</string>
-    <string name="battery_sub">避免系统休眠后台后收不到支付通知</string>
+    <string name="battery_sub">避免后台被限制后收不到付款通知</string>
     <string name="battery_ok">已放行</string>
     <string name="battery_todo">未放行</string>
     <string name="battery_bg_restricted">后台受限</string>
-    <string name="relink_title">重新连接通知监听</string>
+    <string name="relink_title">重连通知监听</string>
     <string name="relink_done">已重新连接，下一次付款就能试出来了</string>
     <string name="settings_privacy">隐私说明</string>
 
@@ -140,9 +144,9 @@
     <string name="mine_metric_month">本月支出</string>
     <string name="mine_metric_pending">待分类</string>
     <string name="mine_count_records">%d 笔</string>
-    <string name="mine_version">随手记 v%1$s\n数据全部保存在本机，不联网</string>
+    <string name="mine_version">随手记 v%1$s\n自动记账与结算在本机运行</string>
 
-    <string name="fold_title_reliable">稳定运行</string>
+    <string name="fold_title_reliable">运行与排查</string>
     <string name="fold_title_more">更多</string>
     <string name="fold_items_on">%d 项已开</string>
     <string name="fold_collapsed">%d 项</string>
@@ -155,23 +159,29 @@
     <string name="tile_rules_sub">%d 条关键词</string>
     <string name="tile_import">导入账单</string>
     <string name="tile_import_sub">微信 / 支付宝 CSV</string>
-    <string name="tile_export">导出备份</string>
-    <string name="tile_export_sub">存一份 CSV 到手机</string>
+    <string name="tile_export">导出账单</string>
+    <string name="tile_export_sub">按月 / 按年导出报表，或备份全部流水</string>
+    <string name="export_dialog_title">导出账单</string>
+    <string name="export_option_month">月度报表</string>
+    <string name="export_option_year">年度报表</string>
+    <string name="export_option_all">全部流水（备份）</string>
 
     <string name="row_capture_title">读取支付通知</string>
-    <string name="row_capture_sub">从微信 / 支付宝的付款通知自动记账</string>
-    <string name="row_stats_title">数据概览</string>
+    <string name="row_capture_sub">微信、支付宝付款后自动记账</string>
+    <string name="row_stats_title">账本统计</string>
     <string name="row_stats_sub">记录条数、时间范围与占用空间</string>
-    <string name="row_log_title">采集日志</string>
-    <string name="row_log_sub">看看每条付款通知有没有被识别</string>
-    <string name="row_notify_access_title">通知使用权设置</string>
-    <string name="row_notify_access_sub">在系统设置里手动开关</string>
-    <string name="row_privacy_sub">不联网，数据只在本机</string>
+    <string name="row_log_title">识别记录</string>
+    <string name="row_log_sub">查看每笔付款的识别结果</string>
+    <string name="row_notify_access_title">通知使用权</string>
+    <string name="row_notify_access_sub">在系统设置中手动开关</string>
+    <string name="row_privacy_sub">本地账本与 AI 数据发送范围</string>
+    <string name="row_deepseek_title">DeepSeek 设置</string>
+    <string name="row_deepseek_sub">配置密钥与测试连接</string>
     <string name="row_clear_title">清空全部数据</string>
     <string name="row_clear_sub">删除本机所有账目，不可恢复</string>
 
-    <string name="keepalive_title">后台常驻运行</string>
-    <string name="keepalive_sub">在通知栏常驻一条入口，清理后台也能继续自动记账</string>
+    <string name="keepalive_title">后台常驻</string>
+    <string name="keepalive_sub">在通知栏保留入口，减少被系统清理</string>
     <string name="keepalive_notify_title">随手记正在运行</string>
     <string name="keepalive_notify_text">%1$s · 今天已支出 %2$s</string>
     <string name="keepalive_notify_idle">等待记账中，点一下打开账本</string>

@@ -23,6 +23,7 @@ import com.local.autoledger.databinding.FragmentTransactionsBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** 明细页：本月概览 + 按天分组的流水 */
@@ -33,6 +34,17 @@ class TransactionsFragment : Fragment() {
 
     private var ym: YearMonth = YearMonth.now()
     private var filter: Filter = Filter.ALL
+
+    /** 已经画出来的那组微图数据，用来避免每次 onResume 都重播动画 */
+    private var sparkKey: String? = null
+
+    /** 顶部微图的一份快照 */
+    private data class Spark(
+        val daily: List<Long>,
+        val elapsed: Int,
+        val avgCents: Long,
+        val peakCents: Long
+    )
 
     private val adapter = TxnAdapter { txn -> openEditor(txn.id) }
     private val refresh: () -> Unit = { load() }
@@ -110,10 +122,16 @@ class TransactionsFragment : Fragment() {
                 text = f.label
                 isCheckable = true
                 isChecked = f == filter
-                isCheckedIconVisible = false
+                // 胶囊化：34dp 高 + 全圆角 + 13sp，比 Material 默认的 32dp 方角 chip 精致一档
+                chipMinHeight = 34f * resources.displayMetrics.density
+                chipCornerRadius = 17f * resources.displayMetrics.density
+                chipStartPadding = 14f * resources.displayMetrics.density
+                chipEndPadding = 14f * resources.displayMetrics.density
                 chipStrokeWidth = 0f
+                isCheckedIconVisible = false
                 chipBackgroundColor = bg
                 setTextColor(fg)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
                 setOnClickListener {
                     if (filter != f) {
                         filter = f
@@ -139,23 +157,63 @@ class TransactionsFragment : Fragment() {
                     Filter.INCOME -> all.filter { it.direction == Direction.INCOME }
                     Filter.PENDING -> all.filter { it.isPending }
                 }
-                summary to list
+                val spark = sparkOf(month, all, summary.expenseCents)
+                Triple(summary, list, spark)
             }
             if (_binding == null) return@launch
-            render(data.first, data.second)
+            render(data.first, data.second, data.third)
         }
     }
 
-    private fun render(summary: com.local.autoledger.data.MonthSummary, list: List<Txn>) {
+    /** 把当月流水压成「每天支出多少」，给顶部的趋势微图用 */
+    private fun sparkOf(month: YearMonth, all: List<Txn>, expenseCents: Long): Spark {
+        val days = month.lengthOfMonth()
+        val daily = LongArray(days)
+        all.forEach { t ->
+            if (t.direction != Direction.EXPENSE) return@forEach
+            val day = TimeFmt.toDate(t.occurredAt).dayOfMonth
+            if (day in 1..days) daily[day - 1] += t.amountCents
+        }
+        // 往月是整月都过去了；本月只画到今天，剩下的日子留白，让「月还没过完」这件事看得见
+        val elapsed =
+            if (month == YearMonth.now()) minOf(LocalDate.now().dayOfMonth, days) else days
+        return Spark(
+            daily = daily.toList(),
+            elapsed = elapsed,
+            avgCents = if (elapsed > 0) expenseCents / elapsed else 0L,
+            peakCents = daily.maxOrNull() ?: 0L
+        )
+    }
+
+    private fun render(
+        summary: com.local.autoledger.data.MonthSummary,
+        list: List<Txn>,
+        spark: Spark
+    ) {
         val ctx = requireContext()
         binding.tvMonth.text = TimeFmt.monthLabel(ym)
 
-        binding.tvExpense.text = Money.yuan(summary.expenseCents)
+        binding.tvExpense.text = ThemeUtil.heroAmount(ctx, Money.yuan(summary.expenseCents))
         binding.tvIncome.text = Money.yuan(summary.incomeCents)
         binding.tvBalance.text = Money.yuan(summary.balanceCents)
         binding.tvBalance.setTextColor(
-            if (summary.balanceCents < 0) 0xFFFFD5D3.toInt() else 0xFFFFFFFF.toInt()
+            ThemeUtil.color(ctx, if (summary.balanceCents < 0) R.color.expense_red else R.color.text_primary)
         )
+
+        // 微图：这个月一分钱没花就整块收起来，别留一个空白的坐标区
+        val hasSpend = summary.expenseCents > 0
+        binding.sparkline.isVisible = hasSpend
+        binding.sparkMeta.isVisible = hasSpend
+        if (hasSpend) {
+            // 只有金额或月份变了才重新长一次；单纯从编辑页返回不该让柱子重播动画
+            val key = "${ym}:${summary.expenseCents}"
+            binding.sparkline.setData(spark.daily, spark.elapsed, animate = key != sparkKey)
+            sparkKey = key
+            binding.tvSparkAvg.text = "日均 ${Money.yuan(spark.avgCents)}"
+            binding.tvSparkPeak.text = "单日最高 ${Money.yuan(spark.peakCents)}"
+            binding.sparkline.contentDescription =
+                "${TimeFmt.monthLabel(ym)}每日支出，最高一天${Money.yuan(spark.peakCents)}"
+        }
 
         binding.btnNextMonth.alpha = if (ym < YearMonth.now()) 1f else 0.4f
 

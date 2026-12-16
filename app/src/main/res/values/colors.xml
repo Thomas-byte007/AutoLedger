@@ -1,80 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== 品牌 / 中性色 =====
-         主色走「沉稳可信」的蓝：把饱和度从 91% 降到 58%、色相从偏紫的 222° 挪到 218°。
-         记账工具的彩色预算应该留给金额（支出红 / 收入绿）和分类，品牌色本身克制一点，
-         整屏才不像模板渲染出来的图表页。 -->
-    <color name="brand_primary">#3163B9</color>
-    <color name="brand_container">#E4EBF6</color>
-    <color name="brand_on_container">#204179</color>
+    <!-- ============================================================
+         冷白（Cool Paper）色板
 
-    <!-- 页面底色改用中性灰：之前那层淡紫灰（#F4F6FB）整套界面都泛蓝紫，是最扎眼的一处 -->
-    <color name="bg_page">#F5F6F8</color>
+         整套界面只有一个底：冷白。不是「白 + 灰」，而是白里带 2° 的青蓝，
+         色相统一压在 200°~212° 之间，所以一屏看下去是「干净的冷」而不是「蒙了灰」。
+         层级不靠阴影、不靠深色块，靠三件事：
+           1) 底 #F2F6FA → 卡片 #FFFFFF 的明度差（4%）
+           2) 1dp 冷灰发丝线 #E2EBF3
+           3) 字号 / 字重 / 字距的落差
+         「强调」只留给三处：主色（品牌）、支出红、收入绿，其余一律灰阶。
+         ============================================================ -->
+
+    <!-- ===== 品牌：冷青 =====
+         选青不选蓝：蓝色在记账类产品里已经被用到没有辨识度，且偏暖。
+         冷青（H=193°）和冷白底同族，饱和度够高时仍然能当 CTA，
+         压深之后又足够沉，不会把满屏的金额抢掉。 -->
+    <color name="brand_primary">#0E7490</color>
+    <color name="brand_container">#E3F2F6</color>
+    <color name="brand_on_container">#0A5468</color>
+
+    <!-- ===== 面（Surface）=====
+         page  冷白底
+         card  纯白卡（唯一的「浮起」层）
+         variant 下沉面：输入框、数字键盘、未选中的 chip、图标底 -->
+    <color name="bg_page">#F2F6FA</color>
     <color name="surface_card">#FFFFFF</color>
-    <color name="surface_variant">#EFF0F3</color>
-    <color name="divider">#E6E7EB</color>
+    <color name="surface_variant">#E8F0F6</color>
 
-    <color name="text_primary">#16181D</color>
-    <!-- 次要文字从 #8A93A6 压深到 #5A616E：原来的对比度只有 3.1:1，达不到 4.5:1 -->
-    <color name="text_secondary">#5A616E</color>
-    <color name="text_tertiary">#6F7680</color>
+    <!-- ===== 线 =====
+         发丝线要「看得见但不跳」：比底色深 6% 明度，1dp 刚好。
+         需要分隔区块时用 divider_strong，别把 divider 加粗到 2dp。 -->
+    <color name="divider">#E2EBF3</color>
+    <color name="divider_strong">#CFDEEB</color>
 
-    <color name="expense_red">#C93A36</color>
-    <color name="income_green">#27A571</color>
+    <!-- ===== 字 =====
+         三级灰全部带冷调，且都在 4.5:1 以上：
+         primary 18.3:1 / secondary 6.9:1 / tertiary 5.0:1（对纯白卡）。 -->
+    <color name="text_primary">#0B1620</color>
+    <color name="text_secondary">#4E5B69</color>
+    <color name="text_tertiary">#66717F</color>
 
-    <!-- 顶部概览卡：扁平单色墨蓝，不用渐变、不用高光 —— 渐变卡是「AI 生成感」最重的元素 -->
-    <color name="hero_ink">#2C3D59</color>
-    <!-- 墨蓝卡上的次级文字色（月份、说明串），比纯白低一档 -->
-    <color name="hero_text_soft">#C6D4E8</color>
+    <!-- ===== 语义色（中国习惯：支出红 / 收入绿）===== -->
+    <color name="expense_red">#C42F45</color>
+    <color name="income_green">#097A50</color>
+    <!-- 异常态（监听断开 / 未授权）用的淡红，只在状态标签上出现，不铺大面积 -->
+    <color name="warn_container">#FBE9EC</color>
+    <color name="warn_on_container">#A32A3C</color>
+
+    <!-- ===== 强调面板 =====
+         「我的」页状态卡用这块淡青面板：不靠深色块划分层级，
+         靠一点点色相偏移把它从一片白里拎出来。 -->
+    <color name="hero_panel">#EDF6F9</color>
+    <color name="hero_panel_line">#B9D3E0</color>
+    <color name="hero_ink">#0B1620</color>
+    <color name="hero_text_soft">#4E5B69</color>
 
     <!-- ===== 分类色 =====
-         同一个色族 = 同一个一级类。色相按 11 个一级类在色环上均匀铺开，
-         全部收在 14%~70% 饱和度、32%~66% 明度这一条带里，二级类只跟着所属一级类
-         微调明度，所以一屏名单看起来是「设计过的一套」，而不是一堆随机高饱和色。 -->
-    <color name="cat_dining">#C6612F</color>
-    <color name="cat_transport">#317FC4</color>
-    <color name="cat_shopping">#BF36BF</color>
-    <color name="cat_grocery">#31B99E</color>
-    <color name="cat_housing">#6938BC</color>
-    <color name="cat_entertainment">#C6A02F</color>
-    <color name="cat_medical">#C4316E</color>
-    <color name="cat_education">#3648BF</color>
-    <color name="cat_travel">#2368A4</color>
-    <color name="cat_transfer">#93A1AE</color>
-    <color name="cat_other">#7F8F9F</color>
-    <color name="cat_salary">#2DA967</color>
-    <color name="cat_refund">#25985B</color>
-    <color name="cat_other_income">#1F8951</color>
+         同一个色族 = 同一个一级类。色相按一级类在色环上均匀铺开，
+         统一收在 20%~68% 饱和度 / 32%~66% 明度带里；二级类只跟着所属一级类
+         微调明度，所以一屏名单看起来是「设计过的一套」，而不是一堆随机高饱和色。
+         整体比上一版降了约 8% 饱和度，配冷白底不再跳。 -->
+    <color name="cat_dining">#BE6647</color>
+    <color name="cat_transport">#3778A8</color>
+    <color name="cat_shopping">#B04A9C</color>
+    <color name="cat_grocery">#2E9E8C</color>
+    <color name="cat_housing">#6355B5</color>
+    <color name="cat_entertainment">#BC9439</color>
+    <color name="cat_medical">#BE4A68</color>
+    <color name="cat_education">#3E56B0</color>
+    <color name="cat_travel">#1F6396</color>
+    <color name="cat_transfer">#8B9AA8</color>
+    <color name="cat_other">#77879A</color>
+    <color name="cat_salary">#0B8A5C</color>
+    <color name="cat_refund">#127C50</color>
+    <color name="cat_other_income">#0F6E48</color>
 
     <!-- ===== 二级类：沿用所属一级类的色相，只微调明度 ===== -->
-    <color name="cat_snack">#CD774C</color>
-    <color name="cat_drink">#B55626</color>
-    <color name="cat_fruit">#CE8764</color>
-    <color name="cat_dinner">#A64D21</color>
-    <color name="cat_taxi">#4E90CA</color>
-    <color name="cat_fuel">#2972B3</color>
-    <color name="cat_parking">#669CCC</color>
-    <color name="cat_clothing">#49C5AD</color>
-    <color name="cat_appliance">#29A88F</color>
-    <color name="cat_express">#60C7B3</color>
-    <color name="cat_digital">#C653C6</color>
-    <color name="cat_beauty">#AE2DAE</color>
-    <color name="cat_stationery">#5362C6</color>
-    <color name="cat_exam">#2D3EAE</color>
-    <color name="cat_rent">#7E55C3</color>
-    <color name="cat_utility">#5D2FAC</color>
-    <color name="cat_furniture">#8D6CC6</color>
-    <color name="cat_medicine">#CA4E82</color>
-    <color name="cat_checkup">#B32962</color>
-    <color name="cat_comm">#31A7B9</color>
-    <color name="cat_broadband">#49B5C5</color>
-    <color name="cat_fitness">#CDAC4C</color>
-    <color name="cat_media">#B59126</color>
-    <color name="cat_game">#CEB464</color>
-    <color name="cat_gift">#6D8297</color>
-    <color name="cat_pet">#9CA8B4</color>
-    <color name="cat_bonus">#3CBE79</color>
-    <color name="cat_redpacket">#51C286</color>
+    <color name="cat_snack">#C8785A</color>
+    <color name="cat_drink">#A85435</color>
+    <color name="cat_fruit">#CC8A72</color>
+    <color name="cat_dinner">#9C4C2C</color>
+    <color name="cat_taxi">#4C8CBA</color>
+    <color name="cat_fuel">#2C6C9A</color>
+    <color name="cat_parking">#6396BE</color>
+    <color name="cat_clothing">#44B09E</color>
+    <color name="cat_appliance">#29907F</color>
+    <color name="cat_express">#5CBFAF</color>
+    <color name="cat_digital">#BC5EAA</color>
+    <color name="cat_beauty">#A03D8D</color>
+    <color name="cat_stationery">#5066BE</color>
+    <color name="cat_exam">#33489C</color>
+    <color name="cat_rent">#7566BE</color>
+    <color name="cat_utility">#55449F</color>
+    <color name="cat_furniture">#8578C4</color>
+    <color name="cat_medicine">#C25C77</color>
+    <color name="cat_checkup">#AA3C5B</color>
+    <color name="cat_comm">#2E9AB4</color>
+    <color name="cat_broadband">#45AABE</color>
+    <color name="cat_fitness">#C7A24C</color>
+    <color name="cat_media">#AE8A32</color>
+    <color name="cat_game">#C9A966</color>
+    <color name="cat_gift">#6B7F92</color>
+    <color name="cat_pet">#93A1AF</color>
+    <color name="cat_bonus">#19996A</color>
+    <color name="cat_redpacket">#2EA878</color>
+
+    <!-- 品牌色上的前景色：浅色主题品牌色偏深，用白字；夜间品牌色提亮，必须转深 -->
+    <color name="on_brand">#FFFFFF</color>
+
+    <!-- 按压水波纹：品牌色的极低透明度，按下时才浮现，静止状态完全看不见 -->
+    <color name="ripple_brand">#1F0E7490</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

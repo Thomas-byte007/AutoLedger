@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.security.MessageDigest
+import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
@@ -27,6 +28,7 @@ object LedgerRepository {
     private const val TOMBSTONE_KEEP_MS = 3L * 24 * 60 * 60 * 1000
 
     private lateinit var helper: LedgerDb
+    internal val database: SQLiteDatabase get() = helper.writableDatabase
 
     @Volatile
     private var engine: CategoryEngine = CategoryEngine.EMPTY
@@ -629,10 +631,17 @@ object LedgerRepository {
 
     @Synchronized
     fun deleteAll() {
-        helper.writableDatabase.delete("txn", null, null)
-        helper.writableDatabase.delete("deleted_txn", null, null)
-        // 「清空全部数据」= 恢复出厂，自建分类也一并清掉，否则会剩下一堆空分类
-        helper.writableDatabase.delete("category", null, null)
+        val db = database
+        db.beginTransaction()
+        try {
+            db.delete("txn", null, null)
+            db.delete("deleted_txn", null, null)
+            db.delete("category", null, null)
+            AssetRepository.clear(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
         refreshCategories()
     }
 
@@ -728,7 +737,8 @@ object LedgerRepository {
         occurredAt = getLong(getColumnIndexOrThrow("occurred_at")),
         autoCategory = getInt(getColumnIndexOrThrow("auto_category")) == 1,
         note = getString(getColumnIndexOrThrow("note")) ?: "",
-        rawText = getString(getColumnIndexOrThrow("raw_text")) ?: ""
+        rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
+        assetFlow = AssetFlow.of(getString(getColumnIndexOrThrow("asset_flow")))
     )
 
     private fun Txn.toValues(): ContentValues = ContentValues().apply {
@@ -742,6 +752,7 @@ object LedgerRepository {
         put("auto_category", if (autoCategory) 1 else 0)
         put("note", note)
         put("raw_text", rawText)
+        put("asset_flow", assetFlow.name)
     }
 
     // ------------------------------------------------------------------ 统计
@@ -865,9 +876,34 @@ object LedgerRepository {
     }
 
     /** 近 [months] 个月的趋势（含当月），按时间正序 */
-    fun trend(months: Int = 6, endMonth: YearMonth = YearMonth.now()): List<MonthPoint> {        val start = endMonth.minusMonths((months - 1).toLong())
+    fun trend(months: Int = 6, endMonth: YearMonth = YearMonth.now()): List<MonthPoint> {
+        val start = endMonth.minusMonths((months - 1).toLong())
         val range = TimeFmt.monthRange(start)
         val list = between(range.first, TimeFmt.monthRange(endMonth).last)
+        return monthPoints(start, months, list)
+    }
+
+    internal fun assistantPeriodSummary(
+        start: YearMonth, end: YearMonth, range: LongRange
+    ): FinancialAssistantData.PeriodLedger {
+        val rows = between(range.first, range.last)
+        val expenses = rows.filter { it.direction == Direction.EXPENSE }
+        val incomes = rows.filter { it.direction == Direction.INCOME }
+        val expense = expenses.sumOf { it.amountCents }
+        val income = incomes.sumOf { it.amountCents }
+        val months = java.time.temporal.ChronoUnit.MONTHS.between(start, end).toInt() + 1
+        return FinancialAssistantData.PeriodLedger(
+            incomeCents = income, expenseCents = expense, count = rows.size,
+            activeDays = rows.map { TimeFmt.toDate(it.occurredAt) }.distinct().size,
+            incomeGroups = groupStatsOf(incomes, income, Direction.INCOME),
+            expenseGroups = groupStatsOf(expenses, expense, Direction.EXPENSE),
+            months = monthPoints(start, months, rows),
+            monthlyExpenseGroups = expenses.groupBy { YearMonth.from(TimeFmt.toDate(it.occurredAt)) }
+                .mapValues { (_, bills) -> groupStatsOf(bills, bills.sumOf { it.amountCents }, Direction.EXPENSE) }
+        )
+    }
+
+    private fun monthPoints(start: YearMonth, months: Int, list: List<Txn>): List<MonthPoint> {
         val grouped = list.groupBy { YearMonth.from(TimeFmt.toDate(it.occurredAt)) }
         return (0 until months).map { i ->
             val ym = start.plusMonths(i.toLong())
@@ -977,4 +1013,125 @@ object LedgerRepository {
 
     private fun csvCell(s: String): String =
         if (s.contains(',') || s.contains('"') || s.contains('\n')) "\"" + s.replace("\"", "\"\"") + "\"" else s
+
+    // ------------------------------------------------------------------ 报表导出
+
+    /**
+     * 导出月度报表 CSV（UTF-8 文本，由调用方补 BOM）。
+     *
+     * 只导出报表页的汇总口径（[monthSummary]），不含逐笔流水：
+     * 月度概况 + 支出分布（一级类小计 + 二级类明细）+ 收入来源 + 花钱最多的对象。
+     */
+    fun exportMonthReportCsv(ym: YearMonth): String {
+        val s = monthSummary(ym)
+        val sb = StringBuilder()
+        sb.append("月度报表,${TimeFmt.monthLabel(ym)}\r\n")
+        sb.append("生成时间,${TimeFmt.detail(System.currentTimeMillis())}\r\n\r\n")
+
+        // 月度概况（日均支出口径与报表页一致：当前月按已过天数摊，其他月按整月天数摊）
+        val days = if (ym == YearMonth.now()) LocalDate.now().dayOfMonth else ym.lengthOfMonth()
+        sb.append("概况\r\n")
+        sb.append("支出,收入,结余,笔数,待分类,记账天数,日均支出\r\n")
+        sb.append(Money.plain(s.expenseCents)).append(',')
+            .append(Money.plain(s.incomeCents)).append(',')
+            .append(Money.plain(s.balanceCents)).append(',')
+            .append(s.count).append(',').append(s.pendingCount).append(',').append(s.activeDays).append(',')
+            .append(Money.plain(if (days > 0) s.expenseCents / days else 0L)).append("\r\n\r\n")
+
+        appendDistributionSection(sb, "支出分布", s.expenseGroups, s.expenseCents)
+        appendDistributionSection(sb, "收入来源", s.incomeGroups, s.incomeCents)
+        appendTopMerchants(sb, s.topMerchants)
+        return sb.toString()
+    }
+
+    /**
+     * 导出年度报表 CSV（UTF-8 文本，由调用方补 BOM）。
+     *
+     * 只导出报表页的汇总口径（[yearSummary]），不含逐笔流水：
+     * 全年概况 + 12 个月收支 + 支出分布 + 收入来源 + 花钱最多的对象 + 年度亮点。
+     */
+    fun exportYearReportCsv(year: Int): String {
+        val s = yearSummary(year)
+        val sb = StringBuilder()
+        sb.append("年度报表,${year}年\r\n")
+        sb.append("生成时间,${TimeFmt.detail(System.currentTimeMillis())}\r\n\r\n")
+
+        sb.append("概况\r\n")
+        sb.append("支出,收入,结余,笔数,记账天数,月均支出,有账目月份\r\n")
+        sb.append(Money.plain(s.expenseCents)).append(',')
+            .append(Money.plain(s.incomeCents)).append(',')
+            .append(Money.plain(s.balanceCents)).append(',')
+            .append(s.count).append(',').append(s.activeDays).append(',')
+            .append(Money.plain(s.avgExpenseCents)).append(',').append(s.monthCount).append("\r\n\r\n")
+
+        // 12 个月收支，没账目的月份补 0（与报表页走势柱一致）
+        sb.append("每月收支\r\n")
+        sb.append("月份,支出,收入\r\n")
+        s.months.forEach { m ->
+            sb.append("${m.yearMonth.monthValue}月,")
+                .append(Money.plain(m.expenseCents)).append(',')
+                .append(Money.plain(m.incomeCents)).append("\r\n")
+        }
+        sb.append("\r\n")
+
+        appendDistributionSection(sb, "支出分布", s.expenseGroups, s.expenseCents)
+        appendDistributionSection(sb, "收入来源", s.incomeGroups, s.incomeCents)
+        appendTopMerchants(sb, s.topMerchants)
+
+        sb.append("年度亮点\r\n")
+        sb.append("项目,数值\r\n")
+        sb.append("花得最多的月份,")
+            .append(s.busiestMonth?.let { "${it.yearMonth.monthValue}月 · ${Money.yuan(it.expenseCents)}" } ?: "—")
+            .append("\r\n")
+        sb.append("最大单笔,")
+            .append(s.maxTxn?.let {
+                "${Money.yuan(it.amountCents)} · ${
+                    csvCell(it.merchant.ifBlank { Categories.byKey(it.categoryKey, Direction.EXPENSE).label })
+                }"
+            } ?: "—")
+            .append("\r\n")
+        return sb.toString()
+    }
+
+    /**
+     * 一级类分布段落：标题行 + 表头 + 合计行，然后每个一级类一行小计、
+     * 下面跟着它所属的二级类明细行。占比口径与报表页一致（占该方向总额）。
+     */
+    private fun appendDistributionSection(
+        sb: StringBuilder,
+        title: String,
+        groups: List<GroupStat>,
+        total: Long
+    ) {
+        sb.append(title).append("\r\n")
+        sb.append("一级类,二级类,金额,笔数,占比\r\n")
+        sb.append("合计,,${Money.plain(total)},${groups.sumOf { it.count }},100.0%\r\n")
+        groups.forEach { g ->
+            sb.append(csvCell(g.group.label)).append(',').append("小计,")
+                .append(Money.plain(g.amountCents)).append(',')
+                .append(g.count).append(',').append(pct(g.ratio)).append("\r\n")
+            g.children.forEach { c ->
+                sb.append(csvCell(g.group.label)).append(',').append(csvCell(c.category.label)).append(',')
+                    .append(Money.plain(c.amountCents)).append(',')
+                    .append(c.count).append(',').append(pct(c.ratio)).append("\r\n")
+            }
+        }
+        sb.append("\r\n")
+    }
+
+    /** 花钱最多的对象 TOP5 */
+    private fun appendTopMerchants(sb: StringBuilder, merchants: List<Pair<String, Long>>) {
+        sb.append("花钱最多的对象\r\n")
+        sb.append("对象,金额\r\n")
+        if (merchants.isEmpty()) {
+            sb.append("—,—\r\n")
+        } else {
+            merchants.forEach { (name, amount) ->
+                sb.append(csvCell(name)).append(',').append(Money.plain(amount)).append("\r\n")
+            }
+        }
+        sb.append("\r\n")
+    }
+
+    private fun pct(ratio: Float): String = String.format(Locale.US, "%.2f%%", ratio * 100)
 }

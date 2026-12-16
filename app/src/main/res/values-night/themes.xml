@@ -24,9 +24,10 @@
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
-        <item name="colorOutline">@color/divider</item>
+        <item name="colorOutline">@color/divider_strong</item>
         <item name="colorOutlineVariant">@color/divider</item>
         <item name="android:colorBackground">@color/bg_page</item>
+        <item name="android:windowBackground">@color/bg_page</item>
         <item name="colorOnBackground">@color/text_primary</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -37,5 +38,6 @@
         <!-- 夜间主题是整份覆盖而不是叠加：不写这一行，深色下所有卡片会退回 Material 默认样式，
              和浅色下的「0 阴影 + 1dp 描边」完全不是一套语言 -->
         <item name="materialCardViewStyle">@style/Widget.AutoLedger.Card</item>
+        <item name="materialAlertDialogTheme">@style/Theme.AutoLedger.Dialog</item>
     </style>
 </resources>

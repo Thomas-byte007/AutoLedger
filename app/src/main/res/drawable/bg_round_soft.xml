@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 软胶囊：月份切换、周期选择这类「轻控件」的底 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#00000000" />
+    android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="@color/surface_variant" />
 </shape>

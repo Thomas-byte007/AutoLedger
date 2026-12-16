@@ -103,6 +103,66 @@ class PaymentParserTest {
         assertEquals(Direction.INCOME, p.direction)
     }
 
+    // ---------------------------------------- 金额不带 ¥/元 的兜底（碰一下 / 部分退款）
+
+    @Test
+    fun `支付宝碰一下通知金额不带头缀也能记`() {
+        // 碰一下有时只推一句「你已通过碰一下完成支付 25.00」，没有 ¥ 也没有 元
+        val p = PaymentParser.parseNotification(alipay, "支付宝 你已通过碰一下完成支付 25.00")!!
+        assertEquals(2500L, p.amountCents)
+        assertEquals(Direction.EXPENSE, p.direction)
+    }
+
+    @Test
+    fun `购物平台微信退款金额不带符号也能记`() {
+        // 京东 / 淘宝 通过微信退款时，通知常写成「退款 25.00」而非「退款 ¥25.00」
+        val p = PaymentParser.parseNotification(wechat, "微信支付 退款 25.00 原路退回至零钱")!!
+        assertEquals(2500L, p.amountCents)
+        assertEquals(Direction.INCOME, p.direction)
+    }
+
+    @Test
+    fun `金额不带符号但无任何收支部落不记账`() {
+        // 没有「支付 / 退款」之类字样，裸数字一律不认，避免把日期 2024.12 当成钱
+        assertNull(PaymentParser.parseNotification(wechat, "微信 25.00"))
+    }
+
+    // ---------------------------------------- 支付成功页（无障碍）
+
+    @Test
+    fun `成功页只写交易完成也记支出`() {
+        // 部分版本成功页只写「交易完成 25.00元」，没有明确的「支付 / 付款」字样
+        val p = PaymentParser.parsePaymentScreen(alipay, "交易完成 25.00元 支付宝")!!
+        assertEquals(2500L, p.amountCents)
+        assertEquals(Direction.EXPENSE, p.direction)
+    }
+
+    @Test
+    fun `成功页有成功字样但金额在动画中应当触发重试`() {
+        // 碰一下首帧：成功字样已出现，金额还没渲染
+        assertEquals(true, PaymentParser.maybeRescan(alipay, "支付成功"))
+        assertEquals(true, PaymentParser.maybeRescan(alipay, "支付宝 支付成功"))
+    }
+
+    @Test
+    fun `成功页极早期空帧也应触发重试`() {
+        // 刚弹出来的那一帧：文本极少，只有「支付宝」字样
+        assertEquals(true, PaymentParser.maybeRescan(alipay, "支付宝"))
+    }
+
+    @Test
+    fun `普通聊天短文本不触发重试`() {
+        // 没有支付相关信号，且不是结果页，不应误触发重扫
+        assertEquals(false, PaymentParser.maybeRescan(wechat, "在吗在吗"))
+    }
+
+    @Test
+    fun `账单列表页不触发重试`() {
+        val list = "交易成功 12.00 交易成功 8.00 交易成功 5.00 " +
+            "交易成功 3.00 交易成功 99.00 交易成功 22.00 交易成功 7.00"
+        assertEquals(false, PaymentParser.maybeRescan(alipay, list))
+    }
+
     // ------------------------------------------------ 凌晨的「被动进账」播报
 
     @Test

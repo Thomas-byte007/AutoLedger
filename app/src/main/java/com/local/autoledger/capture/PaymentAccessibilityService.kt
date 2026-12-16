@@ -56,6 +56,34 @@ class PaymentAccessibilityService : AccessibilityService() {
         Prefs.lastAccessAt = System.currentTimeMillis()
         CaptureLog.add("状态", "无障碍辅助记账已开启")
         Log.i(TAG, "无障碍服务已连接")
+        // 服务刚被系统重新绑定上来时，支付页往往已经过去了：那一刻没有新事件可等，
+        // 只在事件回调里扫就必然漏。这里主动看一眼当前窗口，把「服务晚到」这一笔补回来。
+        rescanOnConnect()
+    }
+
+    /**
+     * 连接成功后的主动补扫。
+     *
+     * 为什么需要：进程被系统清理后，无障碍服务由系统重新绑定，这个来回通常要 1~2 秒；
+     * 而支付成功页只停留一两秒、金额渲染完就不再变化。等绑定完成，窗口事件早就没了，
+     * 只靠 [onAccessibilityEvent] 永远等不到第二次机会。
+     *
+     * 延迟而不是立刻扫：刚连接时 [rootInActiveWindow] 还可能是 null。
+     * 扫描前校验窗口属于谁：连接完成那一刻，用户可能正停在别的应用里。
+     */
+    private fun rescanOnConnect() {
+        if (!Prefs.accessEnabled) return
+        handler.postDelayed({
+            if (!running || !Prefs.accessEnabled) return@postDelayed
+            val root = runCatching { rootInActiveWindow }.getOrNull() ?: return@postDelayed
+            val pkg = root.packageName?.toString() ?: return@postDelayed
+            if (pkg != PaymentParser.PKG_WECHAT && pkg != PaymentParser.PKG_ALIPAY) {
+                return@postDelayed
+            }
+            // 补扫不受事件节流约束：它本来就是给「没有事件」的场景兜底的
+            synchronized(lastScanAt) { lastScanAt.remove(pkg) }
+            scanPage(pkg)
+        }, CONNECT_RESCAN_DELAY_MS)
     }
 
     override fun onInterrupt() {
@@ -169,7 +197,11 @@ class PaymentAccessibilityService : AccessibilityService() {
             enqueue(parsed)
             return
         }
-        if (PaymentParser.incompleteSuccessPage(pkg, text)) scheduleRescan(pkg, 0)
+        if (PaymentParser.maybeRescan(pkg, text)) {
+            val label = if (pkg == PaymentParser.PKG_WECHAT) "微信" else "支付宝"
+            CaptureLog.add("辅助记账", "$label｜支付结果页金额加载中，重试识别")
+            scheduleRescan(pkg, 0)
+        }
     }
 
     /** 隔一小会儿再看一眼当前窗口，直到拿到金额或重试次数用尽 */
@@ -232,6 +264,9 @@ class PaymentAccessibilityService : AccessibilityService() {
 
         private const val TAG = "LedgerAccess"
         private const val SCAN_INTERVAL_MS = 800L
+
+        /** 连接后补扫的延迟：太早 rootInActiveWindow 还没就绪，太晚支付页可能已经返回 */
+        private const val CONNECT_RESCAN_DELAY_MS = 600L
         private const val REPEAT_MS = 3 * 60 * 1000L
         private const val CONFIRM_DELAY_MS = 8_000L
         private const val CONFIRM_LOOKBACK_MS = 5 * 60 * 1000L

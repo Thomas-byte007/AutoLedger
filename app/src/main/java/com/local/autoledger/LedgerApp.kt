@@ -8,7 +8,7 @@ import com.local.autoledger.data.Prefs
 import com.local.autoledger.service.KeepAliveService
 
 /**
- * 应用入口。整包无网络权限，所有数据只落在本机 SQLite。
+ * 应用入口。自动记账和结算使用本机 SQLite，财务助手由用户发起网络请求。
  */
 class LedgerApp : Application() {
 

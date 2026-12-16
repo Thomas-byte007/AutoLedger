@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  明细页结构（冷白版）：
+    1. 概览区   —— 不套卡片。月份 + 大字号支出 + 收入/结余并排，直接铺在冷白底上。
+                   去掉圆角卡之后，这一屏少了一个盒子，反而更像「报表」而不是「小组件」。
+    2. 提示条   —— 淡青底，只在缺权限 / 有待分类时出现。
+    3. 筛选     —— 胶囊 chip，选中态是主色实心。
+    4. 列表     —— 一张纯白大卡，内部用发丝线切行。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -10,7 +18,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- ===== 顶部概览：本月支出 + 收入/结余 ===== -->
+        <!-- ===== 概览 ===== -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -19,151 +27,190 @@
             android:paddingTop="@dimen/gap_m"
             android:paddingEnd="@dimen/page_padding">
 
-            <com.google.android.material.card.MaterialCardView
+            <!-- 月份控件做成一枚胶囊：‹ 月份 › 收在同一个底里，
+                 比「文字 + 两个浮空圆钮」更像一个整体控件。 -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="@dimen/card_radius_lg"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_hero_card"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:background="@drawable/bg_round_soft"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvMonth"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textColor="@color/hero_text_soft"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <ImageButton
-                            android:id="@+id/btnPrevMonth"
-                            android:layout_width="@dimen/hero_month_btn"
-                            android:layout_height="@dimen/hero_month_btn"
-                            android:background="@drawable/bg_pill_translucent"
-                            android:contentDescription="上个月"
-                            android:padding="10dp"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_arrow_left"
-                            app:tint="@color/white" />
-
-                        <ImageButton
-                            android:id="@+id/btnNextMonth"
-                            android:layout_width="@dimen/hero_month_btn"
-                            android:layout_height="@dimen/hero_month_btn"
-                            android:layout_marginStart="@dimen/gap_s"
-                            android:background="@drawable/bg_pill_translucent"
-                            android:contentDescription="下个月"
-                            android:padding="10dp"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/white" />
-                    </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/btnPrevMonth"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="?android:selectableItemBackgroundBorderless"
+                        android:contentDescription="上个月"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_left"
+                        app:tint="@color/text_secondary" />
 
                     <TextView
+                        android:id="@+id/tvMonth"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/gap_l"
-                        android:alpha="0.85"
-                        android:text="本月支出"
-                        android:textColor="@color/white"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tvExpense"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="¥0.00"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/text_hero"
+                        android:layout_marginStart="@dimen/gap_xxs"
+                        android:layout_marginEnd="@dimen/gap_xxs"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:minWidth="82dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/gap_xl"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_pill_translucent"
-                            android:orientation="vertical"
-                            android:paddingStart="@dimen/gap_l"
-                            android:paddingTop="10dp"
-                            android:paddingEnd="@dimen/gap_l"
-                            android:paddingBottom="10dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:alpha="0.8"
-                                android:text="收入"
-                                android:textColor="@color/white"
-                                android:textSize="11sp" />
-
-                            <TextView
-                                android:id="@+id/tvIncome"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="¥0.00"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/text_subtitle"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_pill_translucent"
-                            android:orientation="vertical"
-                            android:paddingStart="@dimen/gap_l"
-                            android:paddingTop="10dp"
-                            android:paddingEnd="@dimen/gap_l"
-                            android:paddingBottom="10dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:alpha="0.8"
-                                android:text="结余"
-                                android:textColor="@color/white"
-                                android:textSize="11sp" />
-
-                            <TextView
-                                android:id="@+id/tvBalance"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="¥0.00"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/text_subtitle"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/btnNextMonth"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="?android:selectableItemBackgroundBorderless"
+                        android:contentDescription="下个月"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_right"
+                        app:tint="@color/text_secondary" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
+            <TextView
+                style="@style/LabelSection"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="@dimen/gap_xl"
+                android:text="本月支出" />
+
+            <TextView
+                android:id="@+id/tvExpense"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:text="¥0.00"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_hero" />
+
+            <!-- 曲线上方补一行小字，明确它是「累计」而不是每日走势，消除误读 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_s"
+                android:text="累计支出趋势"
+                android:textColor="@color/text_tertiary"
+                android:textSize="11sp" />
+
+            <!-- 当月累计支出的微图：给「这个月花了多少」补一个「怎么花的」 -->
+            <com.local.autoledger.ui.widget.SparklineView
+                android:id="@+id/sparkline"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="@dimen/gap_xs"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:id="@+id/sparkMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSparkAvg"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvSparkPeak"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="@dimen/gap_m"
+                android:background="@color/divider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_m"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="收入"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="@dimen/text_caption" />
+
+                    <TextView
+                        android:id="@+id/tvIncome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:fontFamily="@font/inter_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:text="¥0.00"
+                        android:textColor="@color/income_green"
+                        android:textSize="@dimen/text_subtitle" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="@dimen/gap_xl"
+                    android:background="@color/divider" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="结余"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="@dimen/text_caption" />
+
+                    <TextView
+                        android:id="@+id/tvBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:fontFamily="@font/inter_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:text="¥0.00"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_subtitle" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 授权 / 待分类提示 -->
             <LinearLayout
                 android:id="@+id/captureBanner"
                 android:layout_width="match_parent"
@@ -172,10 +219,10 @@
                 android:background="@drawable/bg_banner"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="@dimen/gap_l"
-                android:paddingTop="10dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="10dp"
+                android:paddingStart="@dimen/gap_m"
+                android:paddingTop="9dp"
+                android:paddingEnd="9dp"
+                android:paddingBottom="9dp"
                 android:visibility="gone">
 
                 <TextView
@@ -183,6 +230,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:lineSpacingExtra="2dp"
                     android:textColor="@color/badge_pending_text"
                     android:textSize="13sp" />
 
@@ -190,13 +238,14 @@
                     android:id="@+id/btnBannerAction"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/gap_s"
                     android:background="@drawable/bg_pill_solid"
-                    android:paddingStart="12dp"
-                    android:paddingTop="@dimen/gap_s"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="@dimen/gap_s"
+                    android:paddingStart="14dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="7dp"
                     android:text="@string/action_grant"
-                    android:textColor="@color/badge_pending_text"
+                    android:textColor="@color/on_brand"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -218,22 +267,25 @@
             </HorizontalScrollView>
         </LinearLayout>
 
-        <!-- ===== 明细列表 ===== -->
+        <!-- ===== 明细列表：一张白卡，行内切发丝线 ===== -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
+            android:layout_marginTop="@dimen/gap_m"
             android:layout_weight="1">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/page_padding"
+                android:layout_marginEnd="@dimen/page_padding"
+                android:background="@drawable/bg_card_sheet"
+                android:clipToOutline="true"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:paddingStart="@dimen/page_padding"
-                android:paddingTop="@dimen/gap_xs"
-                android:paddingEnd="@dimen/page_padding"
-                android:paddingBottom="96dp"
+                android:paddingTop="@dimen/gap_s"
+                android:paddingBottom="104dp"
                 android:scrollbars="none" />
 
             <LinearLayout
@@ -248,8 +300,8 @@
                 android:visibility="gone">
 
                 <ImageView
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_empty_inbox" />
 
@@ -257,7 +309,7 @@
                     android:id="@+id/tvEmptyTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/gap_m"
+                    android:layout_marginTop="@dimen/gap_l"
                     android:text="@string/empty_title"
                     android:textColor="@color/text_primary"
                     android:textSize="@dimen/text_title"
@@ -282,12 +334,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="20dp"
+        android:layout_marginEnd="@dimen/page_padding"
+        android:layout_marginBottom="@dimen/page_padding"
         android:contentDescription="手动记一笔"
         android:src="@drawable/ic_add"
         app:backgroundTint="@color/brand_primary"
-        app:elevation="6dp"
-        app:tint="#FFFFFF" />
+        app:elevation="3dp"
+        app:shapeAppearanceOverlay="@style/Shape.Fab"
+        app:tint="@color/on_brand" />
 
 </FrameLayout>

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="banner_bg">#33F0DCB6</color>
-    <color name="banner_pill">#4DE0BE8A</color>
-    <color name="badge_pending_bg">#33E0BE8A</color>
-    <color name="badge_pending_text">#E5C08A</color>
-    <color name="divider_translucent">#33FFFFFF</color>
-    <color name="legend_track">#24262A</color>
+    <!-- 夜间：提示条与待分类标签沿用冷青，不再用暖金 -->
+    <color name="banner_bg">#12262E</color>
+    <color name="banner_pill">#4FBBD6</color>
+    <color name="badge_pending_bg">#17323B</color>
+    <color name="badge_pending_text">#8FD3E4</color>
+    <color name="divider_translucent">#1AE7EEF5</color>
+    <color name="legend_track">#1F2A34</color>
 </resources>

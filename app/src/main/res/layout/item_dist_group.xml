@@ -64,10 +64,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/inter_semibold"
+                android:fontFeatureSettings="tnum"
             android:textColor="@color/text_primary"
             android:textSize="15sp"
-            android:textStyle="bold"
             tools:text="296.93" />
 
         <ImageView
@@ -83,10 +83,11 @@
     <ProgressBar
         android:id="@+id/bar"
         style="?android:attr/progressBarStyleHorizontal"
+        android:background="@drawable/progress_track"
         android:layout_width="match_parent"
-        android:layout_height="5dp"
+        android:layout_height="6dp"
         android:layout_marginStart="20dp"
         android:layout_marginTop="8dp"
         android:max="1000"
-        android:progressBackgroundTint="@color/legend_track" />
+        android:progressDrawable="@drawable/progress_fill" />
 </LinearLayout>
