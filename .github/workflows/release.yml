@@ -2,11 +2,19 @@ name: Publish Android release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/release.yml'
+      - 'dist/AutoLedger-*-release.apk'
     tags:
       - 'v*.*.*'
 
 permissions:
   contents: write
+
+concurrency:
+  group: publish-android-release
 
 jobs:
   publish:
@@ -22,9 +30,26 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            # 新增流程与标签在同一次推送中提交时，标签事件可能没有触发。
+            # 此时由主分支事件补发已经存在的最新版本标签。
+            version=$(sed -n 's/^[[:space:]]*versionName = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+            tag="v$version"
+            if ! git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+              echo "No release tag yet: $tag"
+              exit 0
+            fi
+          fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           apk="dist/AutoLedger-${tag}-release.apk"
+          # 分支触发时也只发布标签上提交的签名安装包。
+          git show "${tag}:${apk}" > "$apk"
           test -s "$apk"
           sha256sum "$apk"
+          if gh release view "$tag" --json isDraft,assets > release.json 2>/dev/null &&
+              jq -e --arg apk "$(basename "$apk")" '(.isDraft | not) and any(.assets[]; .name == $apk)' release.json >/dev/null; then
+            echo "Release $tag already published"
+            exit 0
+          fi
           gh release create "$tag" "$apk" --verify-tag --latest \
             --title "随手记 ${tag#v}" --notes-from-tag
