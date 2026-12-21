@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,5 +34,21 @@ class ReleaseUpdatesTest {
     @Test(expected = IOException::class)
     fun externalMirrorCannotBeUsedAsReleaseSource() {
         ReleaseUpdates.parseRelease(release("v2.0.2", "example.com"), "2.0.1")
+    }
+
+    @Test
+    fun mirrorMetadataUsesOriginalAssetAndRequiresDigest() {
+        val json = release("v2.0.3")
+        val hash = "a".repeat(64)
+        json.getJSONArray("assets").getJSONObject(0).put("digest", "sha256:$hash")
+        val next = checkNotNull(ReleaseUpdates.parseRelease(json, "2.0.2", viaMirror = true))
+        assertTrue(next.viaMirror)
+        assertEquals("github.com", next.url.host)
+        assertEquals(hash, next.digest)
+    }
+
+    @Test(expected = IOException::class)
+    fun mirrorMetadataCannotOmitDigest() {
+        ReleaseUpdates.parseRelease(release("v2.0.3"), "2.0.2", viaMirror = true)
     }
 }

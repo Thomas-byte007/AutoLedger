@@ -65,7 +65,7 @@ object AccessWatchdog {
     /** 给界面用的一句话，null 表示没什么好说的 */
     fun describe(state: State): String? = when (state) {
         State.RUNNING -> null
-        State.BROKEN -> "系统里已开启，但服务没在运行，重新开关一次可恢复"
+        State.BROKEN -> "系统已授权，服务未连接，请在系统无障碍设置中重新开启"
         State.OFF -> null
     }
 

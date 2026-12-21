@@ -50,17 +50,17 @@ class NotifyLinkTest {
     }
 
     @Test
-    fun 静默超过阈值先判可疑再判死() {
+    fun 静默超过阈值仍连接时只判可疑() {
         val silent = NOW - NotifyLink.SILENT_MS - 1_000L
         assertEquals(
             State.SILENT,
             NotifyLink.health(NOW, connected = true, lastNotifyAt = silent, captureEnabled = true)
         )
 
-        val dead = NOW - NotifyLink.DEAD_MS - 1_000L
+        val longQuiet = NOW - 24 * 60 * 60 * 1000L
         assertEquals(
-            State.DEAD,
-            NotifyLink.health(NOW, connected = true, lastNotifyAt = dead, captureEnabled = true)
+            State.SILENT,
+            NotifyLink.health(NOW, connected = true, lastNotifyAt = longQuiet, captureEnabled = true)
         )
     }
 

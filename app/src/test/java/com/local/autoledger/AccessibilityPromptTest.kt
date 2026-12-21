@@ -1,6 +1,7 @@
 package com.local.autoledger
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
@@ -47,6 +48,17 @@ class AccessibilityPromptTest {
 
         assertFalse(AccessibilityPrompt.shouldShow(granted = true, shown = false))
         assertFalse(AccessibilityPrompt.maybeShow(activity()))
+    }
+
+    @Test
+    fun 系统使用缩写组件名时也能识别授权() {
+        val releaseContext = object : ContextWrapper(context) {
+            override fun getPackageName() = "com.local.autoledger"
+        }
+        writeEnabledServices("other.app/.OtherService:com.local.autoledger/.capture.PaymentAccessibilityService")
+        assertTrue(PermissionsUtil.hasAccessibility(releaseContext))
+        writeEnabledServices("com.local.autoledger/.capture.OtherAccessibilityService")
+        assertFalse(PermissionsUtil.hasAccessibility(releaseContext))
     }
 
     @Test

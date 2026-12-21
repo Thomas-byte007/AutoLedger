@@ -138,9 +138,8 @@ class SettingsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        // 每次回到这个页面都顺手请求一次重绑：便宜、幂等，
-        // 而且用户打开设置页往往正是因为「好像记不上了」。
-        runCatching { NotifyLink.rebind(requireContext()) }
+        // 只在巡检发现监听异常时请求重绑，避免打开设置页就打断正常连接。
+        runCatching { NotifyLink.watchdog(requireContext()) }
         render()
         // 重绑是异步的，给系统一点时间，再刷新一次结论
         binding.root.postDelayed({ if (_binding != null) render() }, 1200L)
@@ -179,11 +178,18 @@ class SettingsFragment : Fragment() {
         )
 
         binding.rowCapture.switchView.setOnCheckedChangeListener { _, checked ->
+            if (syncingRows) return@setOnCheckedChangeListener
             Prefs.captureEnabled = checked
             render()
             if (checked && !PermissionsUtil.hasNotificationAccess(requireContext())) {
                 promptGrant()
+            } else if (checked) {
+                NotifyLink.watchdog(ctx)
             }
+        }
+        binding.rowCapture.root.setOnClickListener {
+            if (Prefs.captureEnabled && !PermissionsUtil.hasNotificationAccess(ctx)) promptGrant()
+            else binding.rowCapture.switchView.toggle()
         }
     }
 
@@ -280,6 +286,7 @@ class SettingsFragment : Fragment() {
         )
 
         binding.rowKeepAlive.switchView.setOnCheckedChangeListener { _, checked ->
+            if (syncingRows) return@setOnCheckedChangeListener
             Prefs.keepAlive = checked
             if (checked) KeepAliveService.start(ctx) else KeepAliveService.stop(ctx)
             render()
@@ -289,26 +296,17 @@ class SettingsFragment : Fragment() {
             if (syncingRows) return@setOnCheckedChangeListener
             if (checked && !PermissionsUtil.hasAccessibility(ctx)) {
                 // 系统授权是用户亲手开的东西，这里只能把他送过去，不能替他开
-                syncingRows = true
-                binding.rowAccess.switchView.isChecked = false
-                syncingRows = false
-                MaterialAlertDialogBuilder(ctx)
-                    .setTitle("开启辅助记账")
-                    .setMessage(
-                        "需要在系统「无障碍」中打开「随手记 · 辅助记账」。\n\n" +
-                            "它只在微信、支付宝的支付成功页读取金额，用于补上没有通知的那一笔；" +
-                            "不读取聊天内容与密码输入框，也不联网。"
-                    )
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("去开启") { _, _ ->
-                        PermissionsUtil.openAccessibilitySettings(ctx)
-                    }
-                    .show()
+                renderRowState()
+                promptAccessibilityGrant()
                 return@setOnCheckedChangeListener
             }
             Prefs.accessEnabled = checked
             render()
             toast(getString(if (checked) R.string.access_on else R.string.access_off))
+        }
+        binding.rowAccess.root.setOnClickListener {
+            if (Prefs.accessEnabled && !PermissionsUtil.hasAccessibility(ctx)) promptAccessibilityGrant()
+            else binding.rowAccess.switchView.toggle()
         }
         binding.rowBattery.root.setOnClickListener {
             PermissionsUtil.requestBatteryUnrestricted(ctx)
@@ -352,7 +350,7 @@ class SettingsFragment : Fragment() {
                 .putExtra(FinancialAssistantActivity.EXTRA_OPEN_SETTINGS, true))
         }
         SettingsRows.action(ctx, binding.rowAppUpdate, R.drawable.ic_settings_gear,
-            "检查更新", "通过 GitHub Releases 获取正式版")
+            "检查更新", "自动检查正式版，支持备用下载通道")
         binding.rowAppUpdate.root.setOnClickListener { (requireActivity() as MainActivity).checkForUpdates() }
     }
 
@@ -406,18 +404,28 @@ class SettingsFragment : Fragment() {
 
     private fun renderRowState() {
         val ctx = requireContext()
-        binding.rowCapture.switchView.isChecked = Prefs.captureEnabled
-        binding.rowKeepAlive.switchView.isChecked = Prefs.keepAlive
         syncingRows = true
-        binding.rowAccess.switchView.isChecked =
-            Prefs.accessEnabled && PermissionsUtil.hasAccessibility(ctx)
-        syncingRows = false
+        try {
+            binding.rowCapture.switchView.isChecked = Prefs.captureEnabled
+            binding.rowKeepAlive.switchView.isChecked = Prefs.keepAlive
+            binding.rowAccess.switchView.isChecked = Prefs.accessEnabled
+        } finally {
+            syncingRows = false
+        }
+
+        binding.rowCapture.tvSub.text = when {
+            !Prefs.captureEnabled -> getString(R.string.row_capture_sub)
+            !PermissionsUtil.hasNotificationAccess(ctx) -> "系统通知使用权未开启，点击此行授权"
+            linkState == NotifyLink.State.DEAD -> "通知监听未连接，正在等待恢复"
+            else -> getString(R.string.row_capture_sub)
+        }
 
         // 「系统里开着」和「服务此刻真在跑」必须分开说：
         // force-stop 会把无障碍授权摘掉，也可能只杀进程、授权还在，两种情况的处置完全不同。
         binding.rowAccess.tvSub.text = when {
             // 被系统清理带走授权：说清原因，别让用户以为自己操作错了
-            accessLost -> "授权已被系统清理，需重新开启"
+            accessLost -> "系统无障碍授权已关闭，点击此行恢复"
+            Prefs.accessEnabled && !PermissionsUtil.hasAccessibility(ctx) -> "系统无障碍未授权，点击此行授权"
             else -> AccessWatchdog.describe(
                 AccessWatchdog.health(
                     now = System.currentTimeMillis(),
@@ -472,6 +480,10 @@ class SettingsFragment : Fragment() {
 
     /** 手动重新连接通知监听 */
     private fun relink() {
+        if (!PermissionsUtil.hasNotificationAccess(requireContext())) {
+            promptGrant()
+            return
+        }
         NotifyLink.reconnect(requireContext())
         toast(getString(R.string.relink_done))
         binding.root.postDelayed({ if (_binding != null) render() }, 1500L)
@@ -487,6 +499,24 @@ class SettingsFragment : Fragment() {
             .setNegativeButton("稍后", null)
             .setPositiveButton("去开启") { _, _ ->
                 PermissionsUtil.openNotificationAccessSettings(requireContext())
+            }
+            .show()
+    }
+
+    private fun promptAccessibilityGrant() {
+        val ctx = requireContext()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("开启辅助记账")
+            .setMessage(
+                "需要在系统「无障碍」中打开「随手记 · 辅助记账」。\n\n" +
+                    "它只在微信、支付宝的支付成功页读取金额，用于补上没有通知的那一笔；" +
+                    "不读取聊天内容与密码输入框，也不联网。"
+            )
+            .setNegativeButton("取消", null)
+            .setPositiveButton("去开启") { _, _ ->
+                Prefs.accessEnabled = true
+                render()
+                PermissionsUtil.openAccessibilitySettings(ctx)
             }
             .show()
     }

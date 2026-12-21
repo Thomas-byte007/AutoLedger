@@ -36,7 +36,7 @@
     <string name="access_prompt_done">辅助记账已开启，没弹通知的那一笔也会记下来</string>
     <!-- 授权曾经开通过、后来被系统清理摘掉：说法要和「从没开过」区分开 -->
     <string name="access_prompt_title_revoked">恢复「辅助记账」</string>
-    <string name="access_prompt_body_revoked">手机清理后台时，把「辅助记账」的授权一并关掉了，这段时间的付款可能没有记上。\n\n重新打开一次即可恢复，不需要重装或清除数据。</string>
+    <string name="access_prompt_body_revoked">系统的「辅助记账」授权当前未开启，这段时间的部分付款可能没有记上。\n\n请前往系统设置重新授权。</string>
     <string name="access_prompt_ok_revoked">去恢复</string>
     <string name="battery_title">省电策略放行</string>
     <string name="battery_sub">避免后台被限制后收不到付款通知</string>
@@ -44,7 +44,7 @@
     <string name="battery_todo">未放行</string>
     <string name="battery_bg_restricted">后台受限</string>
     <string name="relink_title">重连通知监听</string>
-    <string name="relink_done">已重新连接，下一次付款就能试出来了</string>
+    <string name="relink_done">已请求重新连接通知监听</string>
     <string name="settings_privacy">隐私说明</string>
 
     <string name="action_grant">去开启</string>

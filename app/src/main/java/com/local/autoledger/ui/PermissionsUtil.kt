@@ -3,6 +3,7 @@ package com.local.autoledger.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -46,9 +47,10 @@ object PermissionsUtil {
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: return false
         if (raw.isBlank()) return false
-        val self = "${context.packageName}/${PaymentAccessibilityService::class.java.name}"
+        val self = ComponentName(context, PaymentAccessibilityService::class.java)
         return raw.split(':').any {
-            it.equals(self, ignoreCase = true) || it.equals(context.packageName, ignoreCase = true)
+            ComponentName.unflattenFromString(it.trim()) == self ||
+                it.trim().equals(context.packageName, ignoreCase = true)
         }
     }
 

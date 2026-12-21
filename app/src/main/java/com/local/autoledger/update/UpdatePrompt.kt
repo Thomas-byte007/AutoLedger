@@ -37,9 +37,15 @@ internal class UpdatePrompt(
         }
         val now = System.currentTimeMillis()
         val last = prefs.getLong("last_check", 0L)
-        if (!manual && now - last in 0 until Duration.ofDays(1).toMillis()) return
-        prefs.edit().putLong("last_check", now).apply()
-        run(manual, ReleaseUpdates::check) { release ->
+        val attempt = prefs.getLong("last_attempt", 0L)
+        if (!manual && (now - last in 0 until Duration.ofDays(1).toMillis() ||
+                now - attempt in 0 until Duration.ofMinutes(15).toMillis())) return
+        prefs.edit().putLong("last_attempt", now).apply()
+        run(manual, {
+            ReleaseUpdates.check().also {
+                prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
+            }
+        }) { release ->
             if (release == null) {
                 if (manual) toast("没有可用的新版")
                 return@run

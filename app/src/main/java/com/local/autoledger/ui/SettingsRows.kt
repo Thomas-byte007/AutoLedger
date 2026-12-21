@@ -36,6 +36,9 @@ object SettingsRows {
         if (danger) {
             row.tvTitle.setTextColor(ThemeUtil.expenseColor(context))
         }
+        // 三个 include 中的 switchView 共用同一 ID。禁止父容器保存/恢复它们，
+        // 否则 Android 恢复页面时会把最后一个开关的值串到其他开关。
+        row.switchView.isSaveFromParentEnabled = false
         // 滑块自己本来就可点，这里的整行监听只在点到标题区域时触发
         row.root.setOnClickListener { row.switchView.toggle() }
     }

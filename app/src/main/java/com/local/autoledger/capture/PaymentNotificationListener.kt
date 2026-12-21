@@ -141,12 +141,12 @@ class PaymentNotificationListener : NotificationListenerService() {
         NotifyLink.connected = false
         CaptureLog.add("状态", "通知使用权已断开，正在重新连接")
         Log.i(TAG, "通知使用权已断开")
-        // 断开是系统主动通知的，说明绑定确实没了。这里只做便宜的 rebind，
-        // 让系统立刻重新绑一次；真正连不上时由 NotifyLink.watchdog 走强制重连。
-        NotifyLink.rebind(this)
+        // 断开是系统主动通知的，记账仍开启时请求系统重新绑定。
+        if (Prefs.captureEnabled) NotifyLink.rebind(this)
     }
 
     override fun onDestroy() {
+        NotifyLink.connected = false
         executor.shutdownNow()
         super.onDestroy()
     }

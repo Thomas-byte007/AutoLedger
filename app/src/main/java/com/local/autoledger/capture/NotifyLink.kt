@@ -2,11 +2,11 @@ package com.local.autoledger.capture
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.util.Log
 import com.local.autoledger.data.Prefs
+import com.local.autoledger.ui.PermissionsUtil
 
 /**
  * 通知监听链路的「活性」守护。
@@ -19,14 +19,10 @@ import com.local.autoledger.data.Prefs
  *
  * 这里做三件事：
  *  1. [rebind]      —— 便宜、幂等：请求系统重新绑定（API 24+）；
- *  2. [reconnect]   —— 贵、但更狠：把组件 disable 再 enable，逼系统走一遍完整的绑定流程，
- *                      对 MIUI / ColorOS 这类「requestRebind 不生效」的 ROM 才有效，
- *                      代价是中间会有十几秒的空窗，所以只在确认断了的时候做；
+ *  2. [reconnect]   —— 请求重绑并记录恢复动作，不改变监听组件的启用状态；
  *  3. [health]      —— 给界面一个诚实的健康度，别再拿「权限开着」冒充「正在工作」。
  *
- * 判定「断了」的唯一可靠信号是**静默**：系统只要是正常绑定的，别的应用（微信消息、
- * 系统更新、广告推送……）迟早会有通知进来。所以我们记录「最近一次收到任意通知的时间」，
- * 长时间一无所获就认为链路已死。
+ * 未连接说明链路断开；已连接但长时间没有收到任何通知时，保留可疑状态并尝试重绑。
  */
 object NotifyLink {
 
@@ -43,8 +39,6 @@ object NotifyLink {
 
     /** 连续多久一条通知都没有，就认为可疑 */
     const val SILENT_MS = 45 * 60 * 1000L
-    /** 可疑之后再静默这么久，就判定已死（此时才动用重连） */
-    const val DEAD_MS = 3 * 60 * 60 * 1000L
 
     /** 本进程内监听服务是否已连上（onListenerConnected 置位） */
     @Volatile
@@ -82,6 +76,7 @@ object NotifyLink {
 
     /** 便宜的重绑：只请求系统重新绑定，幂等，开销可以忽略 */
     fun rebind(context: Context) {
+        if (!PermissionsUtil.hasNotificationAccess(context)) return
         lastRebindAt = System.currentTimeMillis()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             runCatching {
@@ -93,22 +88,13 @@ object NotifyLink {
     }
 
     /**
-     * 强制重连：先 rebind，再把组件关掉再打开，逼系统重新走一遍绑定。
-     * 这一下有十几秒空窗，所以只在 [State.DEAD] 或用户手动点「重新连接」时用。
+     * 监听器掉线或用户手动请求时，走系统重绑接口。
+     * 禁用监听组件可能影响系统对已授权监听器的管理，因此恢复时始终保持组件启用。
      */
     fun reconnect(context: Context) {
+        if (!PermissionsUtil.hasNotificationAccess(context)) return
         rebind(context)
-        val cn = ComponentName(context, PaymentNotificationListener::class.java)
-        val pm = context.packageManager
-        runCatching {
-            pm.setComponentEnabledSetting(
-                cn, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP
-            )
-            pm.setComponentEnabledSetting(
-                cn, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP
-            )
-        }.onFailure { Log.w(TAG, "组件重置失败", it) }
-        CaptureLog.add("状态", "已强制重新连接通知监听")
+        CaptureLog.add("状态", "已请求系统重新连接通知监听")
     }
 
     /**
@@ -118,7 +104,7 @@ object NotifyLink {
      * 无脑定时重连反而会漏掉恰好落在空窗里的那一笔。
      */
     fun watchdog(context: Context, now: Long = System.currentTimeMillis()) {
-        if (!Prefs.captureEnabled) return
+        if (!Prefs.captureEnabled || !PermissionsUtil.hasNotificationAccess(context)) return
         seed()
         val state = health(now = now, connected = connected, lastNotifyAt = lastNotifyAt)
         when (state) {
@@ -148,11 +134,7 @@ object NotifyLink {
         if (!connected) return State.DEAD
         if (lastNotifyAt <= 0L) return State.SILENT
         val quiet = now - lastNotifyAt
-        return when {
-            quiet < SILENT_MS -> State.RUNNING
-            quiet < DEAD_MS -> State.SILENT
-            else -> State.DEAD
-        }
+        return if (quiet < SILENT_MS) State.RUNNING else State.SILENT
     }
 
     /** 给界面用的一句话说明，null 表示没什么好说的 */
@@ -165,7 +147,7 @@ object NotifyLink {
                 // 直接拿 now - 0 去算会得出「已经两万天没收到」这种荒唐话。
                 if (last <= 0L) "还没收到过任何通知，付款一笔就会看到它动起来"
                 else "已经 ${ago(now - last)}没收到任何通知，链接可能断了"
-            State.DEAD -> "通知链接已断开，支付通知收不到"
+            State.DEAD -> "通知监听未连接，正在等待恢复"
             State.OFF -> null
         }
     }

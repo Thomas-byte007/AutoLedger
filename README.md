@@ -10,7 +10,8 @@
 
 - **首次安装**：下载正式 APK，在 Android 安装界面确认。
 - **保留旧账本升级**：把同包名、同签名的正式 APK 直接覆盖到旧版上。先保留旧版，避免卸载时删除本地数据。
-- **应用内更新**：装过带更新功能的正式版后，打开 App 时会检查新版，每天最多自动检查一次。也可在 **我的 → 更多 → 检查更新** 手动检查。下载完成后，由 Android 提示确认安装。
+- **应用内更新**：打开 App 时会检查新版，成功检查后 24 小时内不再自动检查，失败时 15 分钟后可自动重试。也可在 **我的 → 更多 → 检查更新** 手动检查。下载完成后，由 Android 提示确认安装。
+- **网络备用下载**：v2.0.3 起，如果 GitHub 访问失败，应用会自动尝试 GH-Proxy 的公开下载通道。旧版若无法访问 GitHub，可先从[备用发行页](https://gh-proxy.com/https://github.com/Thomas-byte007/AutoLedger/releases)下载安装新版。
 - **Debug 版**：包名带 `.debug`，拥有独立的测试账本，可与正式版并存。
 
 ## 自动记账
@@ -53,7 +54,7 @@
 
 - 自动记账、账本、账户快照和周期结算使用手机本地 SQLite。通知使用权用于识别支付通知，辅助记账的无障碍权限用于读取支付成功页。
 - DeepSeek Key 加密保存在设备上。确认发送后才会向 DeepSeek 提交问题及选中的数据。助手通过只读接口获取财务数据。
-- 应用内检查更新会读取 GitHub 的发行信息。确认下载后，App 会校验安装包的包名、版本和签名。
+- 应用内检查更新会读取 GitHub 的发行信息，网络异常时可通过 GH-Proxy 转发公开发行信息及安装包。备用通道需要 SHA-256 摘要，所有下载均会校验安装包的包名、版本和签名。
 - 卸载应用或使用 **清空全部数据** 会删除本机账本及资产记录。
 
 ## 开发与发布
@@ -68,7 +69,7 @@
 
 正式构建产物在 `app/build/outputs/apk/release/app-release.apk`。在本地 `local.properties` 或环境变量配置 `LEDGER_KEYSTORE`、`LEDGER_STORE_PASSWORD`、`LEDGER_KEY_ALIAS`、`LEDGER_KEY_PASSWORD`。签名文件和口令应保存在仓库之外。
 
-发布可在应用内发现的更新时，提升 `versionName` 和 `versionCode` 并沿用正式版签名。创建 `v<versionName>` 标签，将安装包命名为 `AutoLedger-v<versionName>-release.apk`，上传到对应的 GitHub Release，并设为最新正式发行版。
+发布可在应用内发现的更新时，提升 `versionName` 和 `versionCode` 并沿用正式版签名。将签名 APK 保存为 `dist/AutoLedger-v<versionName>-release.apk` 并提交，再创建包含更新说明的注解标签 `v<versionName>`。推送标签后，GitHub Actions 自动上传该 APK 并发布为最新正式发行版。
 
 | 开发入口 | 用途 |
 | --- | --- |
